@@ -89,3 +89,5 @@
 - Git Bash 的 GNU `tar` 会把 `D:` 当远程主机，构建时把 Windows `C:\Windows\System32\tar.exe`（bsdtar）放到 PATH 前面。
 - 本机无 cmake/VS，`prepare:windows-runtime-host` 使用本机已安装客户端的官方预编译 `zcode-runtime-host.exe`、
   `zcode-installer-process-helper.exe`、`zcode-update-signature.exe` 暂存到 `packages/desktop/bundled-tools/win32-x64/runtime-host` 并生成 `build.json`。
+- `packages/desktop/package.json` 的 `prepare:preinstalled-entry-shim` 增加 `--ensure`（与 `prepare:windows-runtime-host` 一致），
+  使已暂存并通过摘要校验的 `zcode-preinstalled-entry-shim.exe` 可复用，避免本机无 cmake 时每次强制重编。

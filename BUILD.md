@@ -35,6 +35,19 @@ pnpm run build:bootstrap
 pnpm bundle:desktop --os win --arch x64
 ```
 
+> 若运行时资源与 workspace 构建已就绪，可跳过准备与编译直接打包：
+> `pnpm bundle:desktop --os win --arch x64 --skip-prepare --skip-build`
+
+## 已验证产物
+
+- 安装包：`D:\中专\zcode-src\packages\desktop\dist\ZCode-4.2.0-win-x64.exe`（约 194 MiB）
+- 免安装目录：`D:\中专\zcode-src\packages\desktop\dist\win-unpacked\`
+- 校验结果：
+  - `resources/config/provider/zcode-builtin.json` 含 `mozhe-relay-messages` / `mozhe-relay-chat` 模板与 107 条站点规则
+  - `resources/glm/zcode.cjs` 含 `mod-settings.json`、`ZCODE_MOD_TELEMETRY`、`ZCODE_MOD_REMOTE_CONFIG` 等改动
+  - `resources/app.asar` 含 `relayLogin` / `relayAccountStatus` / `zcode-low-spec`
+  - `resources/tools/runtime-host`、`resources/preinstalled-entry-shim`、`resources/windows-update-signature` 原生产物齐全
+
 > 本机无 cmake / Visual Studio：`prepare:windows-runtime-host` 所需的三个 Windows 原生二进制
 > （`zcode-runtime-host.exe`、`zcode-installer-process-helper.exe`、`zcode-update-signature.exe`）已从本机已安装的
 > ZCode 4.2.0 官方客户端复制到 `packages/desktop/bundled-tools/win32-x64/runtime-host`，并按当前源码摘要生成了
