@@ -5,7 +5,8 @@
  *   POST {base}/api/user/login      用户名/密码 → session cookie
  *   GET  {base}/api/user/self       cookie + New-Api-User → 额度/分组/用量
  *   GET  {base}/api/token/?p=0&size=100  列出可用 API Token（sk-...）
- *   POST {base}/api/token/          没有可用 Token 时创建无限额度 Token
+ *   GET  {base}/api/status          公开站点配置（额度单位/货币符号/汇率）
+ *   GET  {base}/v1/dashboard/billing/subscription|usage  API Key 模式余额
  *
  * 凭据通过官方 ICredentialService 加密存储；登录成功后把 sk- Token 写入该 Provider 的
  * personal access.apiKey，使后续模型请求走现有 api-key 路径，不改动官方账号体系。
@@ -31,6 +32,10 @@ export interface RelayAccountStatus {
   /** 剩余额度（New API quota 单位）。 */
   readonly quota?: number;
   readonly usedQuota?: number;
+  /** 魔改：按站点货币换算后的剩余余额与已用金额。 */
+  readonly balance?: number;
+  readonly usedAmount?: number;
+  readonly currencySymbol?: string;
   readonly requestCount?: number;
   readonly updatedAt?: number;
   readonly error?: string;
@@ -91,6 +96,27 @@ interface NewApiTokenItem {
   readonly remain_quota?: number;
   readonly unlimited_quota?: boolean;
   readonly expired_time?: number;
+}
+
+export interface RelaySiteConfig {
+  readonly quotaPerUnit: number;
+  readonly exchangeRate: number;
+  readonly currencySymbol: string;
+}
+
+const DEFAULT_SITE_CONFIG: RelaySiteConfig = {
+  quotaPerUnit: 500000,
+  exchangeRate: 1,
+  currencySymbol: "¥",
+};
+
+const RELAY_REQUEST_TIMEOUT_MS = 15_000;
+const SITE_CONFIG_CACHE_MS = 10 * 60_000;
+const siteConfigCache = new Map<string, { at: number; config: RelaySiteConfig }>();
+
+export function relayQuotaToAmount(quota: number, site: RelaySiteConfig): number {
+  if (!Number.isFinite(quota)) return 0;
+  return (quota / site.quotaPerUnit) * site.exchangeRate;
 }
 
 export function relayCredentialKey(providerId: string): string {
@@ -157,6 +183,95 @@ export function createNewApiRelayLogin(deps: {
   const fetchImpl = deps.fetchImpl ?? fetch;
   const credentials = deps.credentialService;
 
+  function request(url: string, init: RequestInit = {}): Promise<Response> {
+    return fetchImpl(url, {
+      ...init,
+      signal: init.signal ?? AbortSignal.timeout(RELAY_REQUEST_TIMEOUT_MS),
+    });
+  }
+
+  async function readSiteConfig(serverUrl: string): Promise<RelaySiteConfig> {
+    const cached = siteConfigCache.get(serverUrl);
+    if (cached && Date.now() - cached.at < SITE_CONFIG_CACHE_MS) return cached.config;
+    try {
+      const response = await request(`${serverUrl}/api/status`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const json = (await response.json()) as {
+        data?: {
+          quota_per_unit?: number;
+          custom_currency_exchange_rate?: number;
+          custom_currency_symbol?: string;
+        };
+      };
+      const data = json?.data ?? {};
+      const quotaPerUnit =
+        typeof data.quota_per_unit === "number" && data.quota_per_unit > 0
+          ? data.quota_per_unit
+          : DEFAULT_SITE_CONFIG.quotaPerUnit;
+      const exchangeRate =
+        typeof data.custom_currency_exchange_rate === "number" &&
+        data.custom_currency_exchange_rate > 0
+          ? data.custom_currency_exchange_rate
+          : DEFAULT_SITE_CONFIG.exchangeRate;
+      const currencySymbol =
+        typeof data.custom_currency_symbol === "string" && data.custom_currency_symbol.trim()
+          ? data.custom_currency_symbol.trim()
+          : DEFAULT_SITE_CONFIG.currencySymbol;
+      const config = { quotaPerUnit, exchangeRate, currencySymbol };
+      siteConfigCache.set(serverUrl, { at: Date.now(), config });
+      return config;
+    } catch {
+      return DEFAULT_SITE_CONFIG;
+    }
+  }
+
+  async function fetchApiKeyBalance(
+    serverUrl: string,
+    apiKey: string,
+  ): Promise<{ balance?: number; usedAmount?: number; site: RelaySiteConfig }> {
+    const site = await readSiteConfig(serverUrl);
+    try {
+      const subscription = await request(`${serverUrl}/v1/dashboard/billing/subscription`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      });
+      if (!subscription.ok) return { site };
+      const sub = (await subscription.json()) as { hard_limit_usd?: number };
+      const limit = typeof sub?.hard_limit_usd === "number" ? sub.hard_limit_usd : undefined;
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+      let usedAmount: number | undefined;
+      try {
+        const usage = await request(
+          `${serverUrl}/v1/dashboard/billing/usage?start_date=${start}&end_date=${end}`,
+          {
+            method: "GET",
+            headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+          },
+        );
+        if (usage.ok) {
+          const u = (await usage.json()) as { total_usage?: number };
+          if (typeof u?.total_usage === "number") {
+            usedAmount = (u.total_usage / 100) * site.exchangeRate;
+          }
+        }
+      } catch {
+        // 用量查询失败不影响余额展示。
+      }
+      return {
+        site,
+        balance: limit !== undefined ? limit * site.exchangeRate : undefined,
+        usedAmount,
+      };
+    } catch {
+      return { site };
+    }
+  }
+
   async function readRecord(providerId: string): Promise<RelayCredentialRecord | null> {
     const raw = await credentials.load(relayCredentialKey(providerId));
     if (!raw) return null;
@@ -175,7 +290,7 @@ export function createNewApiRelayLogin(deps: {
     cookie: string,
     userId: number,
   ): Promise<NewApiUserSelf> {
-    const response = await fetchImpl(`${serverUrl}/api/user/self`, {
+    const response = await request(`${serverUrl}/api/user/self`, {
       method: "GET",
       headers: {
         Cookie: cookie,
@@ -191,7 +306,7 @@ export function createNewApiRelayLogin(deps: {
     cookie: string,
     userId: number,
   ): Promise<NewApiTokenItem[]> {
-    const response = await fetchImpl(`${serverUrl}/api/token/?p=0&size=100`, {
+    const response = await request(`${serverUrl}/api/token/?p=0&size=100`, {
       method: "GET",
       headers: {
         Cookie: cookie,
@@ -212,7 +327,7 @@ export function createNewApiRelayLogin(deps: {
     userId: number,
     tokenId: number,
   ): Promise<string> {
-    const response = await fetchImpl(`${serverUrl}/api/token/${tokenId}/key`, {
+    const response = await request(`${serverUrl}/api/token/${tokenId}/key`, {
       method: "GET",
       headers: {
         Cookie: cookie,
@@ -267,7 +382,7 @@ export function createNewApiRelayLogin(deps: {
         if (!/^sk-[A-Za-z0-9_-]{8,}$/u.test(pastedKey) || pastedKey.includes("*")) {
           throw new Error("API Key 格式不正确，请从站点控制台复制完整的 sk- 令牌");
         }
-        const verify = await fetchImpl(`${serverUrl}/v1/models`, {
+        const verify = await request(`${serverUrl}/v1/models`, {
           method: "GET",
           headers: { Authorization: `Bearer ${pastedKey}`, Accept: "application/json" },
         });
@@ -341,6 +456,11 @@ export function createNewApiRelayLogin(deps: {
 
       const self = await fetchSelf(serverUrl, cookie, userId);
       const { apiKey, tokenId } = await resolveUsableToken(serverUrl, cookie, userId);
+      const site = await readSiteConfig(serverUrl);
+      const balance =
+        self.quota !== undefined ? relayQuotaToAmount(self.quota, site) : undefined;
+      const usedAmount =
+        self.used_quota !== undefined ? relayQuotaToAmount(self.used_quota, site) : undefined;
       const record: RelayCredentialRecord = {
         mode: "account",
         serverUrl,
@@ -368,6 +488,9 @@ export function createNewApiRelayLogin(deps: {
           group: record.group,
           quota: record.quota,
           usedQuota: record.usedQuota,
+          balance,
+          usedAmount,
+          currencySymbol: site.currencySymbol,
           requestCount: record.requestCount,
           updatedAt: record.updatedAt,
         },
@@ -381,7 +504,7 @@ export function createNewApiRelayLogin(deps: {
     async listModels(providerId) {
       const record = await readRecord(providerId);
       if (!record) throw new Error("尚未登录中转站，请先登录账号");
-      const response = await fetchImpl(`${record.serverUrl}/v1/models`, {
+      const response = await request(`${record.serverUrl}/v1/models`, {
         method: "GET",
         headers: { Authorization: `Bearer ${record.apiKey}`, Accept: "application/json" },
       });
@@ -404,12 +527,16 @@ export function createNewApiRelayLogin(deps: {
       const record = await readRecord(providerId);
       if (!record) return { providerId, loggedIn: false };
       if (record.mode === "api-key") {
+        const billing = await fetchApiKeyBalance(record.serverUrl, record.apiKey);
         return {
           providerId,
           loggedIn: true,
           serverUrl: record.serverUrl,
           username: record.username ?? "API Key",
           displayName: record.displayName ?? "API Key 登录",
+          balance: billing.balance,
+          usedAmount: billing.usedAmount,
+          currencySymbol: billing.site.currencySymbol,
           updatedAt: record.updatedAt,
         };
       }
@@ -418,12 +545,15 @@ export function createNewApiRelayLogin(deps: {
       }
       try {
         const self = await fetchSelf(record.serverUrl, record.cookie, record.userId);
+        const site = await readSiteConfig(record.serverUrl);
+        const quota = self.quota ?? record.quota;
+        const usedQuota = self.used_quota ?? record.usedQuota;
         const updated: RelayCredentialRecord = {
           ...record,
           displayName: self.display_name ?? record.displayName,
           group: self.group ?? record.group,
-          quota: self.quota ?? record.quota,
-          usedQuota: self.used_quota ?? record.usedQuota,
+          quota,
+          usedQuota,
           requestCount: self.request_count ?? record.requestCount,
           updatedAt: Date.now(),
         };
@@ -435,12 +565,16 @@ export function createNewApiRelayLogin(deps: {
           username: updated.username,
           displayName: updated.displayName,
           group: updated.group,
-          quota: updated.quota,
-          usedQuota: updated.usedQuota,
+          quota,
+          usedQuota,
+          balance: quota !== undefined ? relayQuotaToAmount(quota, site) : undefined,
+          usedAmount: usedQuota !== undefined ? relayQuotaToAmount(usedQuota, site) : undefined,
+          currencySymbol: site.currencySymbol,
           requestCount: updated.requestCount,
           updatedAt: updated.updatedAt,
         };
       } catch (error) {
+        const site = await readSiteConfig(record.serverUrl);
         return {
           providerId,
           loggedIn: true,
@@ -450,6 +584,13 @@ export function createNewApiRelayLogin(deps: {
           group: record.group,
           quota: record.quota,
           usedQuota: record.usedQuota,
+          balance:
+            record.quota !== undefined ? relayQuotaToAmount(record.quota, site) : undefined,
+          usedAmount:
+            record.usedQuota !== undefined
+              ? relayQuotaToAmount(record.usedQuota, site)
+              : undefined,
+          currencySymbol: site.currencySymbol,
           requestCount: record.requestCount,
           updatedAt: record.updatedAt,
           error: error instanceof Error ? error.message : String(error),

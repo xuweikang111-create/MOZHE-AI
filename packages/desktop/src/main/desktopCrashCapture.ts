@@ -353,6 +353,7 @@ function scheduleCrashArchive(
 export function initializeCrashCapture(
   logger: CrashCaptureLogger,
   remoteCrashReporterEnabled: boolean,
+  options?: { readonly skipArchive?: boolean },
 ): CrashCapturePaths {
   const paths = resolveCrashCapturePaths();
   mkdirSync(paths.rootDir, { recursive: true });
@@ -360,14 +361,17 @@ export function initializeCrashCapture(
   mkdirSync(paths.archiveDir, { recursive: true });
   app.setPath("crashDumps", paths.stagingDir);
 
-  const startupArchiveResult = archiveCrashDumps(paths);
-  logCrashArchiveCleanup(logger, startupArchiveResult, "startup");
-  if (startupArchiveResult.archivedFiles.length > 0) {
-    logger.info(
-      `[crash-capture] restored ${startupArchiveResult.archivedFiles.length} local dump(s) from previous runs`,
-    );
+  // 魔改：低配置模式跳过启动时的崩溃转储归档扫描，减少磁盘 IO。
+  if (!options?.skipArchive) {
+    const startupArchiveResult = archiveCrashDumps(paths);
+    logCrashArchiveCleanup(logger, startupArchiveResult, "startup");
+    if (startupArchiveResult.archivedFiles.length > 0) {
+      logger.info(
+        `[crash-capture] restored ${startupArchiveResult.archivedFiles.length} local dump(s) from previous runs`,
+      );
+    }
+    logArchivedCrashDumpSummaries(logger, startupArchiveResult, "startup");
   }
-  logArchivedCrashDumpSummaries(logger, startupArchiveResult, "startup");
 
   if (!remoteCrashReporterEnabled && !hasStartedLocalCrashReporter) {
     hasStartedLocalCrashReporter = true;

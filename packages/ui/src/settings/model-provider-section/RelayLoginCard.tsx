@@ -4,6 +4,11 @@ import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 
+function formatAmount(value: number | undefined, symbol = "¥"): string {
+  if (value === undefined || !Number.isFinite(value)) return "-";
+  return `${symbol} ${value.toFixed(2)}`;
+}
+
 function formatQuota(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return "-";
   // New API 默认 500000 quota = 1 单位；这里直接展示原始 quota 与折算值。
@@ -14,7 +19,7 @@ function formatQuota(value: number | undefined): string {
  * 魔改：New API 中转站账号登录卡片。
  *
  * 仅在 Provider 模板为 mozhe-relay-* 时显示；登录成功后由主进程把 sk- Token 写入该 Provider
- * 的 API Key，并展示剩余额度/分组。官方账号登录与远程能力不受影响。
+ * 的 API Key，并展示剩余余额/已用金额/分组。官方账号登录与远程能力不受影响。
  */
 export function RelayLoginCard({
   providerId,
@@ -29,9 +34,11 @@ export function RelayLoginCard({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [customModelId, setCustomModelId] = useState("");
   const [status, setStatus] = useState<RelayAccountStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [addingModel, setAddingModel] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +69,7 @@ export function RelayLoginCard({
       });
       setStatus(result.status);
       setPassword("");
+      void refreshStatus();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -75,6 +83,7 @@ export function RelayLoginCard({
     try {
       await relayService.relayLogout?.(providerId);
       setStatus({ providerId, loggedIn: false });
+      setSyncMessage(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -96,6 +105,7 @@ export function RelayLoginCard({
       setStatus(result.status);
       setApiKey("");
       setSyncMessage(null);
+      void refreshStatus();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -121,16 +131,46 @@ export function RelayLoginCard({
     }
   };
 
+  const handleAddCustomModel = async () => {
+    const modelId = customModelId.trim();
+    if (!modelId || !relayService?.addPersonalModel) return;
+    setAddingModel(true);
+    setError(null);
+    setSyncMessage(null);
+    try {
+      await relayService.addPersonalModel(providerId, modelId, { enabled: true }, true);
+      setCustomModelId("");
+      setSyncMessage(`已添加自定义模型：${modelId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAddingModel(false);
+    }
+  };
+
   const loggedIn = status?.loggedIn === true;
+  const symbol = status?.currencySymbol || "¥";
+  const hasBalance = status?.balance !== undefined && Number.isFinite(status.balance);
 
   return (
     <section className="rounded-lg border border-border p-3">
       <div className="mb-2 flex items-center justify-between">
         <div className="text-ui-base font-medium">中转站账号登录</div>
         {loggedIn ? (
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleLogout}>
-            退出登录
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => void refreshStatus()}
+            >
+              刷新余额
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleLogout}>
+              退出登录
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -140,9 +180,13 @@ export function RelayLoginCard({
             已登录：{status?.displayName || status?.username || "-"}
             {status?.group ? `（分组：${status.group}）` : ""}
           </div>
-          <div>剩余额度：{formatQuota(status?.quota)}</div>
-          <div>已用额度：{formatQuota(status?.usedQuota)}</div>
-          {status?.error ? <div className="text-destructive">刷新额度失败：{status.error}</div> : null}
+          <div className="text-ui-base text-foreground">
+            剩余余额：<span className="font-mono font-medium">{hasBalance ? formatAmount(status?.balance, symbol) : formatQuota(status?.quota)}</span>
+          </div>
+          <div>
+            已用金额：{status?.usedAmount !== undefined ? formatAmount(status.usedAmount, symbol) : formatQuota(status?.usedQuota)}
+          </div>
+          {status?.error ? <div className="text-destructive">刷新余额失败：{status.error}</div> : null}
           <div className="flex items-center gap-2 pt-1">
             <Button
               type="button"
@@ -160,6 +204,29 @@ export function RelayLoginCard({
                 按需从中转站拉取模型列表，不会一次性预置全部模型。
               </span>
             )}
+          </div>
+          <div className="border-t border-border pt-2">
+            <div className="mb-1 text-ui-sm text-muted-foreground">
+              添加第三方/自定义模型（不在 /v1/models 列表中的模型可手动添加）：
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                size="lg"
+                className="flex-1"
+                value={customModelId}
+                onChange={(event) => setCustomModelId(event.target.value)}
+                placeholder="模型 ID，例如 gpt-6.3-astra"
+                autoComplete="off"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={addingModel || !customModelId.trim()}
+                onClick={() => void handleAddCustomModel()}
+              >
+                {addingModel ? "添加中…" : "添加模型"}
+              </Button>
+            </div>
           </div>
         </div>
       ) : (
@@ -230,7 +297,7 @@ export function RelayLoginCard({
         </div>
       )}
 
-      {error ? <div className="mt-2 text-ui-sm text-destructive">登录失败：{error}</div> : null}
+      {error ? <div className="mt-2 text-ui-sm text-destructive">操作失败：{error}</div> : null}
     </section>
   );
 }

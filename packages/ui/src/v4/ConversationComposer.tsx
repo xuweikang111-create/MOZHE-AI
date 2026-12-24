@@ -3178,6 +3178,7 @@ function ConversationComposerImpl({
               workspacePath={workspacePath}
               workspaceIdentity={workspaceIdentity}
               sessionId={sessionId ?? null}
+              providerId={snapshot?.config?.provider ?? draftConfig?.provider}
               onSendCompressionCommand={onSendCompressionCommand}
               compressionDisabled={disabled || runtimeBlocked}
             />

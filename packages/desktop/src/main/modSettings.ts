@@ -5,7 +5,7 @@
  * 并通过环境变量把结论传给 Agent 与渲染层（preload）。
  */
 import { existsSync, readFileSync } from "node:fs";
-import { homedir, totalmem } from "node:os";
+import { cpus, homedir, totalmem } from "node:os";
 import { join } from "node:path";
 
 export interface ModRetrySettings {
@@ -52,9 +52,9 @@ export function resolveLowSpecMode(
   if (setting === true) return true;
   if (setting === false) return false;
 
-  // auto：物理内存 <= 8GB 时开启低配置模式。
+  // auto：物理内存 <= 8GB 或 CPU 核心数 <= 4 时开启低配置模式。
   try {
-    return totalmem() <= 8 * 1024 ** 3;
+    return totalmem() <= 8 * 1024 ** 3 || cpus().length <= 4;
   } catch {
     return false;
   }

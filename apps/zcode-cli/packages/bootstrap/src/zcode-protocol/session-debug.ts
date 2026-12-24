@@ -12,6 +12,13 @@ import {
 } from "@zcode/shared";
 import { requireSession, type ZCodeProtocolAgentServerContext } from "./server-types.js";
 
+/** 魔改：低配置模式减少每会话保留的调试记录，降低 Agent 进程内存占用。 */
+function debugLimit(kind: "rounds" | "network"): number {
+  const lowSpec = process.env.ZCODE_MOD_LOW_SPEC === "1";
+  if (kind === "rounds") return lowSpec ? 60 : SESSION_DEBUG_LIMITS.rounds;
+  return lowSpec ? 30 : SESSION_DEBUG_LIMITS.network;
+}
+
 type SessionRecord = { app: { sessionId: string } };
 interface Observation {
   snapshot: SessionDebugSnapshot;
@@ -89,7 +96,7 @@ export function observeSessionDebug(record: SessionRecord, event: SessionEvent):
       responseHeaders: boundedHeaders(entry.responseHeaders),
       ...(entry.message ? { message: entry.message.slice(0, MAX_MESSAGE_LENGTH) } : {}),
     },
-  ].slice(-SESSION_DEBUG_LIMITS.network);
+  ].slice(-debugLimit("network"));
   if (
     payload.type !== "model_request_completed" ||
     payload.querySource !== "main_turn" ||
@@ -144,7 +151,7 @@ export function observeSessionDebug(record: SessionRecord, event: SessionEvent):
       generationDurationMs,
       tokensPerSecond: calculateOutputTps(outputTokens, generationDurationMs),
     },
-  ].slice(-SESSION_DEBUG_LIMITS.rounds);
+  ].slice(-debugLimit("rounds"));
 }
 
 export function readSessionDebug(record: SessionRecord): SessionDebugSnapshot {

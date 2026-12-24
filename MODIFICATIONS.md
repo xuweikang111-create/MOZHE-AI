@@ -113,6 +113,20 @@
 - **压缩中断可重试**：`ConversationTimelineMarkerDivider` 在压缩 `failed`/`cancelled` 时显示「重试」按钮，点击发送 `/compact`（由 `SessionPane` 通过 `onRetryCompact` 注入，分享只读页不显示）。
 - **自动压缩阈值可调**：`resolveAutoCompactPolicyConfig` 读取 `~/.zcode/v2/mod-settings.json` 的 `compact.bufferTokens` / `compact.maxConsecutiveFailures`（runtime 显式配置优先）。
 
+## 8. 余额显示 / 第三方模型 / 稳定性 / 低配精简
+
+- **余额显示**：
+  - `newapiRelayLogin` 新增 `readSiteConfig`（`GET /api/status`，缓存 10 分钟）读取 `quota_per_unit`、`custom_currency_exchange_rate`、`custom_currency_symbol`。
+  - 账号模式：`/api/user/self` 的 `quota`/`used_quota` 按站点单位换算为货币金额（`balance`/`usedAmount`/`currencySymbol`）。
+  - API Key 模式：`GET /v1/dashboard/billing/subscription`（`hard_limit_usd`）与 `/v1/dashboard/billing/usage`（`total_usage`）换算余额与已用金额。
+  - `RelayLoginCard` 显示「剩余余额」「已用金额」与「刷新余额」按钮；`ModUsageBar` 在底部状态条显示「余额 ¥x.xx」（按当前 Provider 轮询，低配置模式 120s，页面隐藏暂停）。
+- **添加第三方/自定义模型**：`RelayLoginCard` 新增模型 ID 输入框与「添加模型」按钮，调用 `addPersonalModel(..., useRecommendedConfig=true)` 直接加入当前中转站 Provider。
+- **稳定性**：中转站所有 HTTP 请求统一加 15s 超时（`AbortSignal.timeout`）；余额/站点配置查询失败降级为缓存或默认值，不阻断登录与对话。
+- **低配精简**：
+  - 低配置模式跳过启动时崩溃转储归档扫描（`initializeCrashCapture(..., { skipArchive })`）。
+  - 低配置模式把每会话调试记录上限从 200 轮/100 网络条降为 60 轮/30 条（`session-debug.ts`），减少 Agent 内存。
+  - 结合既有：关闭硬件加速、动画/过渡/毛玻璃/阴影、遥测、自动更新、远程配置下发；用量轮询降频。
+
 ## 构建环境注意（本机）
 
 - 仓库固定 Node 24.14.0，但本机 Node 24.14.0 的 `fs.cpSync` 会崩溃（exit 127），因此构建改用本机 Node v26.13.0（满足 `engines >=24`）。

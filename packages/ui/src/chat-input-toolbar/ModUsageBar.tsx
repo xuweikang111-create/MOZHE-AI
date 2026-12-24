@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AppUsageSnapshot, SessionDebugSnapshot } from "@zcode/shared";
+import type { RelayAccountStatus } from "@zcode/services";
 import { useServices } from "@/hooks/useServices.js";
 import { Button } from "@/components/ui/button.js";
 
@@ -9,6 +10,8 @@ const DEBUG_REFRESH_MS = 2_500;
 const DEBUG_REFRESH_LOW_SPEC_MS = 5_000;
 const CONVERSATION_USAGE_REFRESH_MS = 5_000;
 const CONVERSATION_USAGE_REFRESH_LOW_SPEC_MS = 10_000;
+const RELAY_BALANCE_REFRESH_MS = 60_000;
+const RELAY_BALANCE_REFRESH_LOW_SPEC_MS = 120_000;
 
 function isLowSpecMode(): boolean {
   return (
@@ -98,21 +101,53 @@ export function ModUsageBar({
   workspacePath,
   workspaceIdentity,
   sessionId,
+  providerId,
   onSendCompressionCommand,
   compressionDisabled,
 }: {
   workspacePath: string;
   workspaceIdentity?: string;
   sessionId: string | null;
+  /** 魔改：当前会话的 Provider ID；用于查询中转站剩余余额。 */
+  providerId?: string;
   onSendCompressionCommand?: (command: string) => void;
   compressionDisabled?: boolean;
 }) {
-  const { usageStatsService, zcodeAgentService } = useServices();
+  const { usageStatsService, zcodeAgentService, providerSettingsService } = useServices();
   const [usageSnapshot, setUsageSnapshot] = useState<AppUsageSnapshot | null>(
     usageCache?.snapshot ?? null,
   );
   const [debugSnapshot, setDebugSnapshot] = useState<SessionDebugSnapshot | null>(null);
   const [conversationTokens, setConversationTokens] = useState<number | null>(null);
+  const [relayStatus, setRelayStatus] = useState<RelayAccountStatus | null>(null);
+
+  useEffect(() => {
+    if (!providerId || !providerSettingsService.relayAccountStatus) {
+      setRelayStatus(null);
+      return;
+    }
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const intervalMs = isLowSpecMode()
+      ? RELAY_BALANCE_REFRESH_LOW_SPEC_MS
+      : RELAY_BALANCE_REFRESH_MS;
+    const refresh = async () => {
+      try {
+        if (typeof document !== "undefined" && document.hidden) return;
+        const status = await providerSettingsService.relayAccountStatus(providerId);
+        if (!disposed) setRelayStatus(status);
+      } catch {
+        // 非中转站 Provider 或未登录：不显示余额。
+      } finally {
+        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
+      }
+    };
+    void refresh();
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
+  }, [providerId, providerSettingsService]);
 
   useEffect(() => {
     let disposed = false;
@@ -260,6 +295,19 @@ export function ModUsageBar({
           {formatYiTokens(effectiveConversationTokens)}
         </span>
       </span>
+      {relayStatus?.loggedIn &&
+      relayStatus.balance !== undefined &&
+      Number.isFinite(relayStatus.balance) ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span title="中转站剩余余额">
+            余额{" "}
+            <span className="font-mono tabular-nums text-foreground">
+              {`${relayStatus.currencySymbol || "¥"} ${relayStatus.balance.toFixed(2)}`}
+            </span>
+          </span>
+        </>
+      ) : null}
       {onSendCompressionCommand ? (
         <Button
           type="button"
