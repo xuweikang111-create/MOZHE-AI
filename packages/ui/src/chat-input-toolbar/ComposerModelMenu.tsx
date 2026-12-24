@@ -143,7 +143,16 @@ export function ComposerModelMenu({
   const filteredItems =
     group?.items.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase())) ??
     [];
+  const pageSize = 8;
+  const [page, setPage] = useState({ search, index: 0 });
+  const currentPage = page.search === search
+    ? Math.min(page.index, Math.max(0, Math.ceil(filteredItems.length / pageSize) - 1))
+    : 0;
   const modelListRef = useRef<HTMLDivElement>(null);
+  const goToPage = (index: number) => {
+    setPage({ search, index });
+    if (modelListRef.current) modelListRef.current.scrollTop = 0;
+  };
   const searchRef = useRef<HTMLInputElement>(null);
   // 视觉只由选中模型名称派生，避免供应商名或内部 value 含 highspeed 时误触发。
   const modelName = selected?.items.find((item) => item.value === normalizedValue)?.name ?? "";
@@ -266,13 +275,20 @@ export function ComposerModelMenu({
           data-composer-model-list
         >
           {filteredItems.length > 0 ? (
-            renderItems(filteredItems)
+            renderItems(filteredItems.slice(currentPage * pageSize, (currentPage + 1) * pageSize))
           ) : (
             <div role="status" className="px-2 py-3 text-ui-sm text-foreground-subtle">
               {intl.formatMessage({ id: "chat.toolbar.model.empty" })}
             </div>
           )}
         </ScrollFadeViewport>
+        {filteredItems.length > pageSize && (
+          <div className="flex shrink-0 items-center justify-between gap-2 px-2 py-1 text-ui-sm text-foreground-subtle">
+            <button type="button" disabled={currentPage === 0} onClick={() => goToPage(currentPage - 1)}>上一页</button>
+            <span>{currentPage + 1} / {Math.ceil(filteredItems.length / pageSize)} · {filteredItems.length} 项</span>
+            <button type="button" disabled={(currentPage + 1) * pageSize >= filteredItems.length} onClick={() => goToPage(currentPage + 1)}>下一页</button>
+          </div>
+        )}
         {showEffort ? (
           <>
             <div role="separator" className="-mx-1 my-1 h-px shrink-0 bg-border/50" />

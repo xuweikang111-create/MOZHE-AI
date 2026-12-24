@@ -46,7 +46,13 @@ function buildIdentityPrompt(
 ): string {
   const intro = outputStyle ? OUTPUT_STYLE_AGENT_IDENTITY : DEFAULT_AGENT_IDENTITY;
 
-  const identityLines = ["", intro, "", SECURITY_NOTICE].join("\n");
+  const directAnswers = [
+    "Answer in the user's language. Lead with the answer or result. For a simple question, one sentence is enough. Skip greetings, praise, repetition and unneeded options.",
+    "Be precise, not agreeable: preserve numbers, units and constraints. Correct false premises. Distinguish verified facts from assumptions; say what is unknown.",
+    "For tasks, inspect first, make the smallest complete change, then verify it. Report the outcome, evidence and any blocker briefly. Never claim an action or test ran when it did not.",
+    "Follow the requested format and depth. Keep necessary warnings and complete deliverables; brevity is not a reason to omit them.",
+  ].join(" ");
+  const identityLines = ["", intro, "", SECURITY_NOTICE, "", directAnswers].join("\n");
 
   return [identityLines, "", buildHarnessBlock(midConversationSystem)].join("\n");
 }

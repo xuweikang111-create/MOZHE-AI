@@ -18,13 +18,18 @@ export interface ModRetrySettings {
 }
 
 export interface ModSettings {
+  readonly performanceMode?: "auto" | "smooth" | "low" | "minimal";
+  readonly gpu?: "auto" | "on" | "off";
+  readonly reduceMotion?: boolean;
+  readonly pauseHidden?: boolean;
   /** true 强制开启；false 强制关闭；"auto" 或缺失时按物理内存 <= 8GB 自动判断。 */
   readonly lowSpecMode?: boolean | "auto";
   readonly retry?: ModRetrySettings;
 }
 
 export function resolveModSettingsFile(homePath: string = homedir()): string {
-  return join(homePath, ".zcode", "v2", "mod-settings.json");
+  const root = homePath === homedir() ? process.env.ZCODE_HOME?.trim() : undefined;
+  return join(root || join(homePath, ".zcode"), "v2", "mod-settings.json");
 }
 
 export function readModSettings(homePath: string = homedir()): ModSettings {

@@ -359,6 +359,9 @@ export type HookInvocationRow = z.infer<typeof hookInvocationRowSchema>;
 export const timelineMarkerPayloadSchema = z.union([
   z.object({
     type: z.literal("compact"),
+    attempt: z.number().optional(),
+    maxAttempts: z.number().optional(),
+    failureLabel: z.string().optional(),
     origin: z.enum(["manual", "auto"]),
     status: z.enum(["running", "success", "failed", "noop", "cancelled"]),
     tokensBefore: z.number().optional(),

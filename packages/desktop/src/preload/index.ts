@@ -46,13 +46,15 @@ function parseDeviceIdFromArgs(): string {
 contextBridge.exposeInMainWorld("__ZCODE_DEVICE_ID__", parseDeviceIdFromArgs());
 
 // 魔改：低配置模式标记，供全局样式关闭动画/过渡。
-if (process.env.ZCODE_MOD_LOW_SPEC === "1") {
-  try {
-    document.documentElement.dataset.zcodeLowSpec = "1";
-  } catch {
-    // 非 DOM 环境忽略
-  }
+function applyDisplayMode() {
+  const flags = document.documentElement.dataset;
+  if (process.env.ZCODE_MOD_LOW_SPEC === "1") flags.zcodeLowSpec = "1";
+  if (process.env.ZCODE_MOD_MINIMAL === "1") flags.zcodeMinimal = "1";
+  if (process.env.ZCODE_MOD_REDUCE_MOTION === "1") flags.zcodeReduceMotion = "1";
+  if (process.env.ZCODE_MOD_REFRESH_HIDDEN === "1") flags.zcodeRefreshHidden = "1";
 }
+if (document.documentElement) applyDisplayMode();
+else document.addEventListener("DOMContentLoaded", applyDisplayMode, {once:true});
 
 import type {
   AppSettings,

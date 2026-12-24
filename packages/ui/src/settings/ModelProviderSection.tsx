@@ -316,6 +316,7 @@ export function ModelProviderSection({
   // 死代码清理：refreshToken 只被已下线的原生购买面板消费，这里仅保留 setter 供
   // 登录/解绑后的 refreshCodingPlanProducts 契约调用（保持共享 helper 签名不变）。
   const [, setCodingPlanProductsRefreshToken] = useState(0);
+  const [relayError, setRelayError] = useState("");
   const [pendingCreatedProviderId, setPendingCreatedProviderId] = useState<string | null>(null);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [creatingProvider, setCreatingProvider] = useState(false);
@@ -1128,6 +1129,21 @@ export function ModelProviderSection({
   }
 
   return (
+    <div className="space-y-4">
+      <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
+        <div className="mr-auto"><strong>MOZHE AI</strong><p className="text-ui-sm text-foreground-subtle">按 API 分组管理令牌与可用模型</p></div>
+        <select className="max-w-full rounded-lg border border-border bg-card px-2 py-1.5 text-ui-sm" aria-label="选择 API 分组"
+          value={modelProviders.find(p => p.templateId?.startsWith("mozhe-relay") && createCustomProviderNodeKey(p.providerId) === selectedNodeKey)?.providerId ?? ""}
+          onChange={e => {if(e.target.value) {setTemplatePickerOpen(false); setSelectedNodeKey(createCustomProviderNodeKey(e.target.value));}}}>
+          <option value="">选择 API 分组</option>
+          {modelProviders.filter(p => p.templateId?.startsWith("mozhe-relay")).map(p => <option key={p.providerId} value={p.providerId}>{p.providerName || p.providerId}</option>)}
+        </select>
+        <Button size="sm" disabled={creatingProvider || loading} onClick={() => {
+          setRelayError("");
+          void handleCreateProvider({templateId: "mozhe-relay-chat", providerName: "MOZHE AI · 分组 " + (modelProviders.filter(p => p.templateId?.startsWith("mozhe-relay")).length + 1)}).catch(err => setRelayError(String(err)));
+        }}>＋ 添加 API 分组</Button>
+        {relayError && <p role="alert" className="w-full text-destructive">{relayError}</p>}
+      </section>
     <ModelProviderSectionLayout
       description={intl.formatMessage({ id: "settings.modelProviderDescription" })}
       refreshLabel={intl.formatMessage({ id: "settings.modelProvider.refresh" })}
@@ -1174,7 +1190,7 @@ export function ModelProviderSection({
       ) : null}
       {templatePickerOpen ? (
         <ProviderTemplatePicker
-          templates={providerTemplates}
+          templates={providerTemplates.filter(t => !t.templateId.startsWith("mozhe-relay"))}
           creating={creatingProvider}
           onBack={() => setTemplatePickerOpen(false)}
           onCreateFromTemplate={(templateId) => {
@@ -1247,5 +1263,6 @@ export function ModelProviderSection({
         />
       )}
     </ModelProviderSectionLayout>
+    </div>
   );
 }

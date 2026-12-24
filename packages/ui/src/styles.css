@@ -2466,6 +2466,9 @@ body {
 }
 
 /* 魔改：低配置模式关闭动画、过渡与平滑滚动，降低渲染层 CPU/GPU 占用。 */
+html[data-zcode-reduce-motion="1"] *,
+html[data-zcode-reduce-motion="1"] *::before,
+html[data-zcode-reduce-motion="1"] *::after,
 html[data-zcode-low-spec="1"] *,
 html[data-zcode-low-spec="1"] *::before,
 html[data-zcode-low-spec="1"] *::after {

@@ -1,63 +1,66 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { AppUsageSnapshot, SessionDebugSnapshot } from "@zcode/shared";
 import type { RelayAccountStatus } from "@zcode/services";
 import { useServices } from "@/hooks/useServices.js";
 import { Button } from "@/components/ui/button.js";
 
-const USAGE_REFRESH_MS = 60_000;
-const USAGE_REFRESH_LOW_SPEC_MS = 120_000;
-const DEBUG_REFRESH_MS = 2_500;
-const DEBUG_REFRESH_LOW_SPEC_MS = 5_000;
-const CONVERSATION_USAGE_REFRESH_MS = 5_000;
-const CONVERSATION_USAGE_REFRESH_LOW_SPEC_MS = 10_000;
-const RELAY_BALANCE_REFRESH_MS = 60_000;
-const RELAY_BALANCE_REFRESH_LOW_SPEC_MS = 120_000;
-
-function isLowSpecMode(): boolean {
-  return (
-    typeof document !== "undefined" &&
-    document.documentElement.dataset.zcodeLowSpec === "1"
-  );
+interface Entry<T> {
+  until: number;
+  data: Promise<T>;
 }
+const accountCache = new WeakMap<object, Map<string, Entry<RelayAccountStatus>>>();
+const usageCache = new WeakMap<object, Map<string, Entry<AppUsageSnapshot>>>();
 
-interface UsageCacheEntry {
-  readonly at: number;
-  readonly snapshot: AppUsageSnapshot;
+function shared<T>(
+  cache: WeakMap<object, Map<string, Entry<T>>>,
+  service: object,
+  key: string,
+  interval: number,
+  load: () => Promise<T>,
+) {
+  let entries = cache.get(service);
+  if (!entries) {
+    entries = new Map();
+    cache.set(service, entries);
+  }
+  const existing = entries.get(key);
+  if (existing && existing.until > Date.now()) return existing.data;
+  if (entries.size >= 32) entries.delete(entries.keys().next().value!);
+  const entry = { until: Date.now() + interval, data: load() };
+  entries.set(key, entry);
+  void entry.data.catch(() => {
+    if (entries.get(key) === entry) entries.delete(key);
+  });
+  return entry.data;
 }
-let usageCache: UsageCacheEntry | null = null;
 
 export function formatYiTokens(tokens: number): string {
   if (!Number.isFinite(tokens) || tokens <= 0) return "0 亿";
   const yi = tokens / 1e8;
-  if (yi >= 100) return `${yi.toFixed(0)} 亿`;
-  if (yi >= 1) return `${yi.toFixed(2)} 亿`;
-  if (yi >= 0.01) return `${yi.toFixed(3)} 亿`;
-  return `${yi.toFixed(4)} 亿`;
+  if (yi < 0.0001) return "<0.0001 亿";
+  return `${Number(yi.toFixed(yi >= 100 ? 0 : yi >= 1 ? 2 : yi >= 0.01 ? 3 : 4))} 亿`;
 }
 
 export function localDateKey(timeZone: string, date = new Date()): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", {
+    const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(date);
+    }).formatToParts(date);
+    return ["year", "month", "day"].map((k) => parts.find((p) => p.type === k)?.value).join("-");
   } catch {
     return date.toISOString().slice(0, 10);
   }
 }
 
-export function computeTodayAndMonthTokens(
-  snapshot: AppUsageSnapshot | null,
-  timeZone: string,
-): { todayTokens: number; monthTokens: number } {
-  if (!snapshot) return { todayTokens: 0, monthTokens: 0 };
+export function computeTodayAndMonthTokens(snapshot: AppUsageSnapshot | null, timeZone: string) {
   const today = localDateKey(timeZone);
   const month = today.slice(0, 7);
   let todayTokens = 0;
   let monthTokens = 0;
-  for (const week of snapshot.heatmap.weeks) {
+  for (const week of snapshot?.heatmap.weeks ?? []) {
     for (const day of week.days) {
       if (!day) continue;
       if (day.date === today) todayTokens += day.totalTokens;
@@ -67,260 +70,258 @@ export function computeTodayAndMonthTokens(
   return { todayTokens, monthTokens };
 }
 
-/** 从调试快照计算最近一轮输出速度（tok/s）；仅用于速度展示。 */
-export function computeLatestTokensPerSecond(
-  snapshot: SessionDebugSnapshot | null,
-): number | null {
-  if (!snapshot || snapshot.rounds.length === 0) return null;
-  for (let index = snapshot.rounds.length - 1; index >= 0; index -= 1) {
-    const value = snapshot.rounds[index]?.tokensPerSecond;
-    if (value !== null && value !== undefined && Number.isFinite(value)) return value;
-  }
-  return null;
+export function computeLatestTokensPerSecond(snapshot: SessionDebugSnapshot | null) {
+  const value = snapshot?.rounds.at(-1)?.tokensPerSecond;
+  return value != null && Number.isFinite(value) ? value : null;
 }
 
-/** 调试快照只有最近 200 轮，仅在会话总用量接口失败时作为兜底。 */
 export function sumDebugRoundTokens(snapshot: SessionDebugSnapshot | null): number {
-  if (!snapshot) return 0;
   let total = 0;
-  for (const round of snapshot.rounds) {
+  for (const round of snapshot?.rounds ?? []) {
     const usage = round.usage ?? {};
-    const value =
-      usage.totalTokens ??
-      (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) + (usage.reasoningTokens ?? 0);
+    const value = usage.totalTokens ?? (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
     if (Number.isFinite(value)) total += value;
   }
   return total;
 }
 
-/**
- * 魔改：对话框下方状态条，显示模型速度、本月用量、今日用量、对话用量（单位：亿 tokens），
- * 并提供手动压缩上下文按钮（自动压缩由 Agent 运行时在上下文接近上限时触发）。
- */
-export function ModUsageBar({
+// 每项在上次请求结束后才排下一次；页面隐藏时停止定时器，回到前台即时更新。
+function schedule(refresh: () => Promise<void>, interval: number) {
+  let active = true;
+  let failures = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  async function tick() {
+    try {
+      await refresh();
+      failures = 0;
+    } catch {
+      failures = Math.min(4, failures + 1);
+    }
+    if (active) timer = setTimeout(() => void tick(), Math.min(240_000, interval * 2 ** failures));
+  }
+  void tick();
+  return () => {
+    active = false;
+    clearTimeout(timer);
+  };
+}
+
+type Props = {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  sessionId: string | null;
+  providerId?: string;
+  context?: {
+    usedTokens: number;
+    maxTokens: number;
+    autoCompactThresholdTokens: number | null;
+  } | null;
+  compactCount: number;
+  compacting: boolean;
+  onSendCompressionCommand?: (command: string) => void;
+  compressionDisabled?: boolean;
+};
+
+export const ModUsageBar = memo(function ModUsageBar({
   workspacePath,
   workspaceIdentity,
   sessionId,
   providerId,
+  context,
+  compactCount,
+  compacting,
   onSendCompressionCommand,
   compressionDisabled,
-}: {
-  workspacePath: string;
-  workspaceIdentity?: string;
-  sessionId: string | null;
-  /** 魔改：当前会话的 Provider ID；用于查询中转站剩余余额。 */
-  providerId?: string;
-  onSendCompressionCommand?: (command: string) => void;
-  compressionDisabled?: boolean;
-}) {
+}: Props) {
+  const bar = useRef<HTMLDivElement>(null);
   const { usageStatsService, zcodeAgentService, providerSettingsService } = useServices();
-  const [usageSnapshot, setUsageSnapshot] = useState<AppUsageSnapshot | null>(
-    usageCache?.snapshot ?? null,
-  );
-  const [debugSnapshot, setDebugSnapshot] = useState<SessionDebugSnapshot | null>(null);
-  const [conversationTokens, setConversationTokens] = useState<number | null>(null);
-  const [relayStatus, setRelayStatus] = useState<RelayAccountStatus | null>(null);
+  const [usage, setUsage] = useState<AppUsageSnapshot | null>(null);
+  const [speed, setSpeed] = useState<number | null>(null);
+  const [tokens, setTokens] = useState<number | null>(null);
+  const [account, setAccount] = useState<RelayAccountStatus | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [accountRevision, setAccountRevision] = useState(0);
+  const zone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", []);
+  useEffect(() => {
+    const element = bar.current;
+    if (!element) return;
+    let inView = true;
+    const update = () => {
+      setVisible(
+        document.documentElement.dataset.zcodeRefreshHidden === "1" || (!document.hidden && inView),
+      );
+      setOnline(navigator.onLine !== false);
+    };
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? undefined
+        : new IntersectionObserver((entries) => {
+            inView = entries[0]?.isIntersecting ?? true;
+            update();
+          });
+    observer?.observe(element);
+    const invalidate = () => {
+      accountCache.delete(providerSettingsService);
+      setAccount(null);
+      setAccountRevision((v) => v + 1);
+      update();
+    };
+    update();
+    window.addEventListener("online", invalidate);
+    window.addEventListener("offline", update);
+    window.addEventListener("mozhe-account-change", invalidate);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("online", invalidate);
+      window.removeEventListener("offline", update);
+      window.removeEventListener("mozhe-account-change", invalidate);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [providerSettingsService]);
 
   useEffect(() => {
-    if (!providerId || !providerSettingsService.relayAccountStatus) {
-      setRelayStatus(null);
-      return;
+    if (!visible) return;
+    let active = true;
+    const flags = document.documentElement.dataset;
+    const scale = flags.zcodeMinimal === "1" ? 4 : flags.zcodeLowSpec === "1" ? 2 : 1;
+    const interval = 60_000 * scale;
+    const stop = [
+      schedule(async () => {
+        const result = await shared(usageCache, usageStatsService, zone, interval, () =>
+          usageStatsService.getAppUsageSnapshot({ range: "all", timeZone: zone }),
+        );
+        if (active) setUsage(result);
+      }, interval),
+    ];
+    if (sessionId) {
+      const target = { workspacePath, workspaceIdentity, sessionId };
+      stop.push(
+        schedule(async () => {
+          const result = await zcodeAgentService.readSessionDebug(target);
+          if (active) setSpeed(computeLatestTokensPerSecond(result));
+        }, 3500 * scale),
+      );
+      stop.push(
+        schedule(async () => {
+          const result = await zcodeAgentService.getTaskTokenUsage(target);
+          if (active) setTokens(result.totalTokens);
+        }, 12_000 * scale),
+      );
     }
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const intervalMs = isLowSpecMode()
-      ? RELAY_BALANCE_REFRESH_LOW_SPEC_MS
-      : RELAY_BALANCE_REFRESH_MS;
-    const refresh = async () => {
-      try {
-        if (typeof document !== "undefined" && document.hidden) return;
-        const status = await providerSettingsService.relayAccountStatus(providerId);
-        if (!disposed) setRelayStatus(status);
-      } catch {
-        // 非中转站 Provider 或未登录：不显示余额。
-      } finally {
-        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
-      }
-    };
-    void refresh();
     return () => {
-      disposed = true;
-      clearTimeout(timer);
+      active = false;
+      stop.forEach((fn) => fn());
     };
-  }, [providerId, providerSettingsService]);
-
+  }, [
+    visible,
+    sessionId,
+    workspacePath,
+    workspaceIdentity,
+    zone,
+    usageStatsService,
+    zcodeAgentService,
+  ]);
   useEffect(() => {
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    const intervalMs = isLowSpecMode() ? USAGE_REFRESH_LOW_SPEC_MS : USAGE_REFRESH_MS;
-    const refresh = async () => {
-      try {
-        if (typeof document !== "undefined" && document.hidden) {
-          return;
-        }
-        if (usageCache && Date.now() - usageCache.at < intervalMs) {
-          if (!disposed) setUsageSnapshot(usageCache.snapshot);
-          return;
-        }
-        const snapshot = await usageStatsService.getAppUsageSnapshot({ range: "all", timeZone });
-        usageCache = { at: Date.now(), snapshot };
-        if (!disposed) setUsageSnapshot(snapshot);
-      } catch {
-        // 用量读取失败不打扰输入，保留上一次快照。
-      } finally {
-        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
-      }
-    };
-    void refresh();
+    if (!visible || !online || !providerId || !providerSettingsService.relayAccountStatus) return;
+    let active = true;
+    const interval = document.documentElement.dataset.zcodeLowSpec === "1" ? 120_000 : 60_000;
+    const stop = schedule(async () => {
+      const result = await shared(accountCache, providerSettingsService, providerId, interval, () =>
+        providerSettingsService.relayAccountStatus(providerId),
+      );
+      if (active) setAccount(result);
+    }, interval);
     return () => {
-      disposed = true;
-      clearTimeout(timer);
+      active = false;
+      stop();
     };
-  }, [usageStatsService]);
+  }, [visible, online, accountRevision, providerId, providerSettingsService]);
 
-  useEffect(() => {
-    if (!sessionId) {
-      setDebugSnapshot(null);
-      setConversationTokens(null);
-      return;
-    }
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const intervalMs = isLowSpecMode() ? DEBUG_REFRESH_LOW_SPEC_MS : DEBUG_REFRESH_MS;
-    const refresh = async () => {
-      try {
-        if (typeof document !== "undefined" && document.hidden) {
-          return;
-        }
-        const snapshot = await zcodeAgentService.readSessionDebug({
-          workspacePath,
-          workspaceIdentity,
-          sessionId,
-        });
-        if (!disposed) setDebugSnapshot(snapshot);
-      } catch {
-        // 会话尚未就绪或已结束：保留上一次数据。
-      } finally {
-        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
-      }
-    };
-    void refresh();
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-    };
-  }, [sessionId, workspaceIdentity, workspacePath, zcodeAgentService]);
-
-  useEffect(() => {
-    if (!sessionId) {
-      setConversationTokens(null);
-      return;
-    }
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const intervalMs = isLowSpecMode()
-      ? CONVERSATION_USAGE_REFRESH_LOW_SPEC_MS
-      : CONVERSATION_USAGE_REFRESH_MS;
-    const refresh = async () => {
-      try {
-        if (typeof document !== "undefined" && document.hidden) {
-          return;
-        }
-        const result = await zcodeAgentService.getTaskTokenUsage({
-          workspacePath,
-          workspaceIdentity,
-          sessionId,
-        });
-        if (!disposed) setConversationTokens(result.totalTokens);
-      } catch {
-        // 会话尚未落库/已删除：保留兜底值。
-      } finally {
-        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
-      }
-    };
-    void refresh();
-    return () => {
-      disposed = true;
-      clearTimeout(timer);
-    };
-  }, [sessionId, workspaceIdentity, workspacePath, zcodeAgentService]);
-
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const { todayTokens, monthTokens } = useMemo(
-    () => computeTodayAndMonthTokens(usageSnapshot, timeZone),
-    [usageSnapshot, timeZone],
+    () => computeTodayAndMonthTokens(usage, zone),
+    [usage, zone],
   );
-  const tokensPerSecond = useMemo(
-    () => computeLatestTokensPerSecond(debugSnapshot),
-    [debugSnapshot],
-  );
-  const fallbackConversationTokens = useMemo(
-    () => sumDebugRoundTokens(debugSnapshot),
-    [debugSnapshot],
-  );
-  const effectiveConversationTokens = conversationTokens ?? fallbackConversationTokens;
-
-  const speedLabel =
-    tokensPerSecond !== null && Number.isFinite(tokensPerSecond)
-      ? `${tokensPerSecond.toFixed(1)} tok/s`
-      : "—";
-
+  const used = context?.usedTokens ?? 0;
+  const size = context?.maxTokens ?? 0;
+  const threshold = context?.autoCompactThresholdTokens;
+  const progress = size > 0 ? Math.min(100, Math.max(0, Math.round((used * 100) / size))) : 0;
+  const color = compacting
+    ? "#3b82f6"
+    : used >= (threshold ?? size)
+      ? "#ea580c"
+      : used >= (threshold ?? size) * 0.85
+        ? "#ca8a04"
+        : "#16a34a";
+  const current = account?.loggedIn && account.providerId === providerId ? account : null;
+  const stats = [
+    ["今日", usage ? todayTokens : null],
+    ["本月", usage ? monthTokens : null],
+    ["对话", tokens],
+  ] as const;
   return (
     <div
+      ref={bar}
       data-testid="mod-usage-bar"
-      className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-1 text-ui-sm text-foreground-subtle"
+      className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-1 pt-1.5 text-ui-sm tabular-nums text-foreground-subtle"
     >
-      <span title="最近一轮模型输出速度">
-        速度 <span className="font-mono tabular-nums text-foreground">{speedLabel}</span>
+      <span className="whitespace-nowrap" title="最近完成一轮的输出速度（不含首字等待）">
+        {!online ? "离线" : speed == null ? "速度待统计" : `${speed.toFixed(1)} tok/s`}
       </span>
-      <span aria-hidden="true">·</span>
-      <span title="本月累计 token 用量">
-        本月{" "}
-        <span className="font-mono tabular-nums text-foreground">
-          {formatYiTokens(monthTokens)}
-        </span>
-      </span>
-      <span aria-hidden="true">·</span>
-      <span title="今日累计 token 用量">
-        今日{" "}
-        <span className="font-mono tabular-nums text-foreground">
-          {formatYiTokens(todayTokens)}
-        </span>
-      </span>
-      <span aria-hidden="true">·</span>
-      <span title="当前对话累计 token 用量">
-        对话{" "}
-        <span className="font-mono tabular-nums text-foreground">
-          {formatYiTokens(effectiveConversationTokens)}
-        </span>
-      </span>
-      {relayStatus?.loggedIn &&
-      relayStatus.balance !== undefined &&
-      Number.isFinite(relayStatus.balance) ? (
-        <>
-          <span aria-hidden="true">·</span>
-          <span title="中转站剩余余额">
-            余额{" "}
-            <span className="font-mono tabular-nums text-foreground">
-              {`${relayStatus.currencySymbol || "¥"} ${relayStatus.balance.toFixed(2)}`}
-            </span>
-          </span>
-        </>
-      ) : null}
-      {onSendCompressionCommand ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto h-5 px-1.5 text-ui-sm"
-          disabled={compressionDisabled}
-          title="手动压缩当前上下文（自动压缩在上下文接近上限时触发）"
-          onClick={() => onSendCompressionCommand("/compact")}
+      {stats.map(([name, value]) => (
+        <span
+          className="whitespace-nowrap"
+          key={name}
+          title={value == null ? "等待统计" : `${value.toLocaleString()} tokens`}
         >
-          压缩
-        </Button>
-      ) : null}
+          {name}{" "}
+          <span className="text-foreground">{value == null ? "—" : formatYiTokens(value)}</span>
+        </span>
+      ))}
+      {current && (
+        <span className="whitespace-nowrap" title={current.error || "中转站额度"}>
+          {current.unlimited
+            ? "令牌不限额"
+            : `余额 ${current.balance == null ? "—" : (current.currencySymbol ?? "¥") + current.balance.toFixed(2)}`}
+          {current.error || !online ? "（缓存）" : ""}
+        </span>
+      )}
+      <div className="ml-auto inline-flex min-w-0 items-center gap-2 whitespace-nowrap">
+        {size > 0 && (
+          <span
+            className="inline-flex items-center gap-1.5"
+            title={`使用 ${used.toLocaleString()} / ${size.toLocaleString()} tokens · 自动压缩阈值：${threshold?.toLocaleString() ?? "关闭或暂不可用"} · 当前记录已压缩 ${compactCount} 次`}
+          >
+            上下文{" "}
+            <span
+              role="progressbar"
+              aria-label="上下文占比"
+              aria-valuenow={progress}
+              className="h-1.5 w-16 overflow-hidden rounded-full bg-foreground/15"
+            >
+              <span
+                className="block h-full rounded-full"
+                style={{ width: progress + "%", backgroundColor: color }}
+              />
+            </span>
+            {progress}%
+          </span>
+        )}
+        {onSendCompressionCommand && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5 text-ui-sm"
+            disabled={compressionDisabled || compacting || !sessionId}
+            title="手动压缩当前上下文"
+            onClick={() => onSendCompressionCommand("/compact")}
+          >
+            {compacting ? "压缩中…" : "压缩"}
+          </Button>
+        )}
+      </div>
     </div>
   );
-}
+});

@@ -91,6 +91,8 @@ export async function executeManualCompact(
         },
       );
       throwIfTurnAborted(abortSignal);
+      // 手动重试真正提交摘要后，允许后续轮次重新触发自动压缩；跳过或取消不解除熔断。
+      if (compactResult.outcome === "compacted") this.autoCompactConsecutiveFailures = 0;
 
       const turnUsage = createModelUsageSummaryFromEvents(events);
       const completeEvent = this.createEvent(

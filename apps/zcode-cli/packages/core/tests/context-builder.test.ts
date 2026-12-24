@@ -132,6 +132,9 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).not.toContain("# Agent Identity");
     expect(stableBody).not.toContain("You are ZCode, an interactive agent");
     expect(stableBody).toContain("# Harness");
+    expect(stableBody).toContain("Lead with the answer or result.");
+    expect(stableBody).toContain("preserve numbers, units and constraints");
+    expect(stableBody).toContain("inspect first, make the smallest complete change, then verify it");
     const harnessBullets = stableBody.split("# Harness\n")[1]?.split("\n") ?? [];
     expect(harnessBullets).toHaveLength(5);
     expect(harnessBullets.every((line) => line.startsWith(" - "))).toBe(true);

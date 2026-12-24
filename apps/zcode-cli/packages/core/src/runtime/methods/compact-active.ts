@@ -85,7 +85,7 @@ import {
   warnCompactSummaryOutputLimit,
 } from "./compact-active-helpers.js";
 import { runCompactSummaryModelRequest } from "./compact-summary-model-request.js";
-import { resolveAutoCompactPolicyConfig } from "./model-token-limits.js";
+import { compactOptions, resolveAutoCompactPolicyConfig } from "./model-token-limits.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { resetProjectMemoryRecall } from "../helpers/project-memory-recall.js";
@@ -101,7 +101,7 @@ import { setReadFileStateEntry } from "../../tool/read-file-state.js";
 import { clearPromptSnapshot } from "../helpers/prompt-snapshot.js";
 import { discardPendingSessionStartContext, runCompactSessionStartHooks } from "./hooks.js";
 
-const AUTO_COMPACT_MAX_ATTEMPTS = 3;
+
 
 export async function compactActiveConversation(
   this: AgentRuntimeInternal,
@@ -138,7 +138,7 @@ export async function compactActiveConversation(
   const compactTelemetry = this.agentTelemetry.compaction({
     trigger,
     phase,
-    maxAttempts: AUTO_COMPACT_MAX_ATTEMPTS,
+    maxAttempts: compactOptions().attempts,
     modelMode: this.config.modelStreaming === "off" ? "non_streaming" : "streaming",
     policyContextWindowTokens: options.compactContextTelemetry?.policyContextWindowTokens,
     thresholdTokens: options.compactContextTelemetry?.thresholdTokens,
@@ -206,11 +206,18 @@ async function compactActiveConversationImpl(
   const trigger = options.trigger ?? CompactTrigger.Manual;
   const phase = options.phase ?? defaultCompactPhaseForTrigger(trigger);
   const compactReason = options.compactReason ?? defaultCompactReasonForTrigger(trigger);
-  const compactModel =
-    options.model ??
-    createRuntimeModel(this, {
-      selection: this.getSessionModelSelection(),
-    });
+  const activeModel = options.model ?? createRuntimeModel(this, { selection: this.getSessionModelSelection() });
+  const providerId = String(activeModel.providerId);
+  const { summaryModel } = compactOptions(providerId);
+  // 仅在当前分组内选择摘要模型，不能把对话发到其他账号。下架后回退到原模型。
+  let compactModel = activeModel;
+  if (summaryModel && summaryModel !== String(activeModel.modelId)) {
+    try {
+      compactModel = createRuntimeModel(this, { selection: { providerId, modelId: summaryModel } });
+    } catch {
+      compactModel = activeModel;
+    }
+  }
   // Active compact 会跨多个 await 保留这份成员浅快照；它依赖 RuntimeMessageEntry
   // 不可变约定。selection、provider render 和最终 replace 会创建各自拥有的副本，
   // 禁止在 compact 期间原地修改 activeEntries 内共享的 entry/message/content。
@@ -232,7 +239,7 @@ async function compactActiveConversationImpl(
   const preCompactTokenCount = estimateRuntimeEntryTokens(activeEntries, {
     useMidConversationSystem,
   });
-  const maxAttempts = trigger === CompactTrigger.Auto ? AUTO_COMPACT_MAX_ATTEMPTS : 1;
+  const maxAttempts = trigger === CompactTrigger.Auto ? compactOptions().attempts : 1;
   let attempt = 1;
   const compactTimeline: CompactTimelineContext = {
     operationId: `cmp_${crypto.randomUUID()}`,

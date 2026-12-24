@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 54,
+  "revision": 55,
   "config": {
     "providerConfigRules": {
       "templateRules": [
@@ -3969,7 +3969,7 @@
       ],
       "providerSiteRules": [
         {
-          "modelMatch": "agnes-2\\.5-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?agnes-2\\.5-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4003,7 +4003,7 @@
           }
         },
         {
-          "modelMatch": "agnes-3\\.0-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?agnes-3\\.0-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4037,7 +4037,7 @@
           }
         },
         {
-          "modelMatch": "claude-fable-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-fable-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4071,7 +4071,7 @@
           }
         },
         {
-          "modelMatch": "claude-fable-5-1(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-fable-5-1(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4105,7 +4105,7 @@
           }
         },
         {
-          "modelMatch": "claude-fable-5-2(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-fable-5-2(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4139,7 +4139,7 @@
           }
         },
         {
-          "modelMatch": "claude-haiku-4-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-haiku-4-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4173,7 +4173,7 @@
           }
         },
         {
-          "modelMatch": "claude-haiku-5-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-haiku-5-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4207,7 +4207,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-4-6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-4-6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4241,7 +4241,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-4-7(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-4-7(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4275,7 +4275,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-4-8(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-4-8(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4309,7 +4309,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4343,7 +4343,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-5-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-5-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4377,7 +4377,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-5-6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-5-6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4411,7 +4411,7 @@
           }
         },
         {
-          "modelMatch": "claude-opus-5\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-opus-5\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4445,7 +4445,7 @@
           }
         },
         {
-          "modelMatch": "claude-sonnet-4-6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-sonnet-4-6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4479,7 +4479,7 @@
           }
         },
         {
-          "modelMatch": "claude-sonnet-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-sonnet-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4513,7 +4513,7 @@
           }
         },
         {
-          "modelMatch": "claude-sonnet-5-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-sonnet-5-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4547,7 +4547,7 @@
           }
         },
         {
-          "modelMatch": "claude-sonnet-5-6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-sonnet-5-6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4581,7 +4581,7 @@
           }
         },
         {
-          "modelMatch": "claude-sonnet-5\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?claude-sonnet-5\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4615,7 +4615,7 @@
           }
         },
         {
-          "modelMatch": "codex-auto-review(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?codex-auto-review(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4649,7 +4649,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4-pro(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4-pro(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4683,7 +4683,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4-pro-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4-pro-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4717,7 +4717,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4\\.1-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4\\.1-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4751,7 +4751,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4\\.1-flash-1017(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4\\.1-flash-?1017(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4785,7 +4785,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4\\.1-flash-1214(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4\\.1-flash-?1214(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4819,7 +4819,7 @@
           }
         },
         {
-          "modelMatch": "deepseek-v4\\.1-flash-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?deepseek-v4\\.1-flash-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4853,7 +4853,7 @@
           }
         },
         {
-          "modelMatch": "dots3-note(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?dots3-note(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4887,7 +4887,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4921,7 +4921,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.1-flash-lite(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.1-flash-lite(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4955,7 +4955,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.1-pro-preview(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.1-pro-preview(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -4989,7 +4989,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.5-flash-lite(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.5-flash-lite(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5023,7 +5023,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.6-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.6-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5057,7 +5057,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.7-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.7-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5091,7 +5091,7 @@
           }
         },
         {
-          "modelMatch": "gemini-3\\.8-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-3\\.8-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5125,7 +5125,7 @@
           }
         },
         {
-          "modelMatch": "gemini-4-carbon(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-4-carbon(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5159,7 +5159,7 @@
           }
         },
         {
-          "modelMatch": "gemini-4-hydrogen(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-4-hydrogen(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5193,7 +5193,7 @@
           }
         },
         {
-          "modelMatch": "gemini-4-neon(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-4-neon(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5227,7 +5227,7 @@
           }
         },
         {
-          "modelMatch": "gemini-pro-agent(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gemini-pro-agent(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5261,7 +5261,7 @@
           }
         },
         {
-          "modelMatch": "glm-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5295,7 +5295,7 @@
           }
         },
         {
-          "modelMatch": "glm-5\\.1(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5\\.1(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5329,7 +5329,7 @@
           }
         },
         {
-          "modelMatch": "glm-5\\.2(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5\\.2(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5363,7 +5363,7 @@
           }
         },
         {
-          "modelMatch": "glm-5\\.3(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5\\.3(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5397,7 +5397,7 @@
           }
         },
         {
-          "modelMatch": "glm-5\\.3-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5\\.3-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5431,7 +5431,7 @@
           }
         },
         {
-          "modelMatch": "glm-5\\.3-flashx(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?glm-5\\.3-flashx(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5465,7 +5465,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.4(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.4(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5499,7 +5499,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5533,7 +5533,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.6-luna(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.6-luna(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5567,7 +5567,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.6-sol(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.6-sol(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5601,7 +5601,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.6-sol-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.6-sol-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5635,7 +5635,7 @@
           }
         },
         {
-          "modelMatch": "gpt-5\\.6-terra(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-5\\.6-terra(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5669,7 +5669,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6-astra(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6-astra(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5703,7 +5703,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6-astra-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6-astra-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5737,7 +5737,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6-luna(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6-luna(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5771,7 +5771,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6-sol(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6-sol(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5805,7 +5805,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6-sol-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6-sol-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5839,7 +5839,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.1-sol(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.1-sol(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5873,7 +5873,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.1-sol-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.1-sol-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5907,7 +5907,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.1-terra(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.1-terra(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5941,7 +5941,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.2-astra(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.2-astra(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -5975,7 +5975,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.2-astra-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.2-astra-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6009,7 +6009,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.2-sol(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.2-sol(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6043,7 +6043,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.2-sol-bj(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.2-sol-bj(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6077,7 +6077,7 @@
           }
         },
         {
-          "modelMatch": "gpt-6\\.3-astra(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-6\\.3-astra(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6111,7 +6111,7 @@
           }
         },
         {
-          "modelMatch": "gpt-oss-120b-medium(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?gpt-oss-120b-medium(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6145,7 +6145,7 @@
           }
         },
         {
-          "modelMatch": "grok-4\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-4\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6179,7 +6179,7 @@
           }
         },
         {
-          "modelMatch": "grok-4\\.6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-4\\.6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6213,7 +6213,7 @@
           }
         },
         {
-          "modelMatch": "grok-4\\.7(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-4\\.7(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6247,7 +6247,7 @@
           }
         },
         {
-          "modelMatch": "grok-4\\.7-build-fast(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-4\\.7-build-fast(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6281,7 +6281,7 @@
           }
         },
         {
-          "modelMatch": "grok-build-0\\.1(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-build-0\\.1(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6315,7 +6315,7 @@
           }
         },
         {
-          "modelMatch": "grok-composer-2\\.5-fast(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?grok-composer-2\\.5-fast(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6349,7 +6349,7 @@
           }
         },
         {
-          "modelMatch": "hy3(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?hy3(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6383,7 +6383,7 @@
           }
         },
         {
-          "modelMatch": "hy4(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?hy4(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6417,7 +6417,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k2\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k2\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6451,7 +6451,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k2\\.6(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k2\\.6(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6485,7 +6485,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k2\\.7-code(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k2\\.7-code(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6519,7 +6519,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k2\\.8-code(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k2\\.8-code(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6553,7 +6553,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k2\\.8-preview(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k2\\.8-preview(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6587,7 +6587,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k3(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k3(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6621,7 +6621,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k3\\.1-pro(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k3\\.1-pro(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6655,7 +6655,7 @@
           }
         },
         {
-          "modelMatch": "kimi-k3\\.2-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?kimi-k3\\.2-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6689,7 +6689,7 @@
           }
         },
         {
-          "modelMatch": "laguna–s-2\\.1(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?laguna–s-2\\.1(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6723,7 +6723,7 @@
           }
         },
         {
-          "modelMatch": "Ling-3\\.1-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?Ling-3\\.1-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6757,7 +6757,7 @@
           }
         },
         {
-          "modelMatch": "LongCat-2\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?LongCat-2\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6791,7 +6791,7 @@
           }
         },
         {
-          "modelMatch": "mimo-v2\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?mimo-v2\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6825,7 +6825,7 @@
           }
         },
         {
-          "modelMatch": "mimo-v2\\.5-pro(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?mimo-v2\\.5-pro(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6859,7 +6859,7 @@
           }
         },
         {
-          "modelMatch": "mimo-v2\\.6-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?mimo-v2\\.6-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6893,7 +6893,7 @@
           }
         },
         {
-          "modelMatch": "mimo-v2\\.6-pro(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?mimo-v2\\.6-pro(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6927,7 +6927,7 @@
           }
         },
         {
-          "modelMatch": "minimax-h3-biaozhun(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-h3-biaozhun(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6961,7 +6961,7 @@
           }
         },
         {
-          "modelMatch": "minimax-m2\\.5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-m2\\.5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -6995,7 +6995,7 @@
           }
         },
         {
-          "modelMatch": "minimax-m2\\.7(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-m2\\.7(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7029,7 +7029,7 @@
           }
         },
         {
-          "modelMatch": "minimax-m3(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-m3(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7063,7 +7063,7 @@
           }
         },
         {
-          "modelMatch": "minimax-m3\\.1-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-m3\\.1-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7097,7 +7097,7 @@
           }
         },
         {
-          "modelMatch": "minimax-m4(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?minimax-m4(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7131,7 +7131,7 @@
           }
         },
         {
-          "modelMatch": "muse-spark-1\\.3(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?muse-spark-1\\.3(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7165,7 +7165,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.6-plus(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.6-plus(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7199,7 +7199,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.7-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.7-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7233,7 +7233,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.7-max(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.7-max(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7267,7 +7267,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.7-plus(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.7-plus(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7301,7 +7301,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.8-27b(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.8-27b(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7335,7 +7335,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.8-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.8-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7369,7 +7369,7 @@
           }
         },
         {
-          "modelMatch": "qwen3\\.8-max(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?qwen3\\.8-max(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7403,7 +7403,7 @@
           }
         },
         {
-          "modelMatch": "sensenova-6\\.7-flash-lite(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?sensenova-6\\.7-flash-lite(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7437,7 +7437,7 @@
           }
         },
         {
-          "modelMatch": "sensenova-6\\.8-flash-lite(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?sensenova-6\\.8-flash-lite(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7471,7 +7471,7 @@
           }
         },
         {
-          "modelMatch": "sensenova-u1-fast(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?sensenova-u1-fast(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7505,7 +7505,7 @@
           }
         },
         {
-          "modelMatch": "sensenova-u1\\.5-lite(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?sensenova-u1\\.5-lite(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7539,7 +7539,7 @@
           }
         },
         {
-          "modelMatch": "step-3\\.7-flash(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?step-3\\.7-flash(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {
@@ -7573,7 +7573,7 @@
           }
         },
         {
-          "modelMatch": "step-5(?:-[a-z0-9]+)?",
+          "modelMatch": "(?:[^/]+/)?step-5(?:-[a-z0-9]+)?",
           "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
           "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
           "config": {

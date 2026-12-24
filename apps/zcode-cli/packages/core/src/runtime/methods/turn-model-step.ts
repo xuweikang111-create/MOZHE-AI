@@ -1,3 +1,5 @@
+import { getAutoCompactThreshold } from "../../compact/policy.js";
+import { resolveAutoCompactPolicyConfig } from "./model-token-limits.js";
 import { committedToolSearchDelivery } from "./turn-output-token-continuation.js";
 import type { ToolSearchExecutionContext } from "@zcode/contracts";
 import { getTurnTools } from "./turn-tool-visibility.js";
@@ -784,6 +786,7 @@ async function runModelBackedTurnStepImpl(
     supportsTurnFileChanges && toolCalls.length === 0
       ? buildTurnFileChangeSummary(this.currentTurnFileChanges, String(state.userMessageId))
       : undefined;
+  const compactPolicy = resolveAutoCompactPolicyConfig(this, model);
   const modelCompleteEvent = this.createEvent(
     SessionEventType.ModelComplete,
     {
@@ -792,7 +795,7 @@ async function runModelBackedTurnStepImpl(
       // 如果主轮次只发 usage 不发 contextWindow，旧 task stream 无法生成 usage_update，
       // 长程任务中输入栏会拿不到 context meter 的 size 而隐藏。
       ...(querySource === "main_turn" && executionContextWindow !== undefined
-        ? { contextWindow: executionContextWindow }
+        ? { contextWindow: executionContextWindow, autoCompactThresholdTokens: compactPolicy.enabled === false ? null : getAutoCompactThreshold(compactPolicy) }
         : {}),
       querySource,
       stopReason: result.finishReason,

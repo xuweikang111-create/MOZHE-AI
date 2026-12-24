@@ -9,6 +9,7 @@ export {
   type ProviderSettingsProviderView,
   type ProviderSettingsView,
 } from "./model-provider/providerFacadeServices.js";
+export type { RelayPreferences } from "./model-provider/relayPreferences.js";
 export type {
   RelayAccountStatus,
   RelayLoginInput,

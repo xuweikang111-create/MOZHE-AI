@@ -436,6 +436,7 @@
   Var ZCodeInstallerLogUnavailable
   Var ZCodeInstallerProcessRole
   Var ZCodeUninstallerDetailsUnavailable
+  Var ZCodeLastCleanupFailure
   Var ZCodePreviousUninstallerSupportsManifest
 
   ; 详情面板和文件日志共用同一条阶段事件，避免静默安装丢失关键上下文。
@@ -825,13 +826,49 @@
     ${EndIf}
   !macroend
 
+  ; 退出码 2 是旧卸载器的通用失败，真实 Win32 原因在卸载日志中。
+  ; 仅读取最近的诊断，不按日志中的路径执行任何文件操作。
+  Function ZCodeReadLastCleanupFailure
+    Push $R0
+    Push $R1
+    Push $R2
+    StrCpy $ZCodeLastCleanupFailure ""
+    StrCmp $ZCodeUninstallerDetailsUnavailable "1" zcodeCleanupReasonDone
+    ClearErrors
+    FileOpen $R0 "${ZCODE_UNINSTALLER_LOG_PATH}" r
+    IfErrors zcodeCleanupReasonDone
+    FileSeek $R0 0 END $R2
+    ${If} $R2 > 8192
+      FileSeek $R0 -8192 END
+    ${Else}
+      FileSeek $R0 0 SET
+    ${EndIf}
+    zcodeCleanupReasonRead:
+      ClearErrors
+      FileRead $R0 $R1
+      IfErrors zcodeCleanupReasonClose
+      System::Call 'shlwapi::StrStrW(w R1, w "cleanup-failed reason=") p.R2'
+      StrCmp $R2 0 zcodeCleanupReasonRead
+      StrCpy $ZCodeLastCleanupFailure $R1 420
+      Goto zcodeCleanupReasonRead
+    zcodeCleanupReasonClose:
+      FileClose $R0
+    zcodeCleanupReasonDone:
+      ClearErrors
+      Pop $R2
+      Pop $R1
+      Pop $R0
+  FunctionEnd
+
   !macro customOldUninstallRetryFailed
+    Call ZCodeReadLastCleanupFailure
+    !insertmacro ZCodeReportInstallerStage "old-uninstaller exit-code=$R0 $ZCodeLastCleanupFailure"
     ; 上游把任意卸载非零都显示成应用未关闭；实际进程检查仍由 CHECK_APP_RUNNING 负责。
     ; 备份失败被弃用后没有可恢复的完整备份；提示必须与能否恢复一致，不能在无备份时承诺恢复。
     StrCmp $ZCodeCleanupBackup "" zcodeRetryExhaustedNoBackup
     !insertmacro ZCodeReportInstallerStage "cleanup-retries-exhausted exit-code=$R0 recoverable=1"
     ${If} $LANGUAGE == 2052
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "旧版本清理失败（错误码 $R0）。请排除文件占用或权限问题后重试，或取消以恢复旧版本。日志：$ZCodeInstallerLogPath" /SD IDCANCEL IDRETRY OneMoreAttempt
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "旧版本清理失败（卸载器返回 $R0）。$\r$\n$ZCodeLastCleanupFailure$\r$\n请保存工作，退出旧版和托盘程序后重试。取消将尝试恢复备份，之后可解压免安装版到新目录。$\r$\n详情：${ZCODE_UNINSTALLER_LOG_PATH}" /SD IDCANCEL IDRETRY OneMoreAttempt
     ${Else}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Previous version cleanup failed (exit code $R0). Resolve file locks or permissions and retry, or cancel to restore the previous version. Log: $ZCodeInstallerLogPath" /SD IDCANCEL IDRETRY OneMoreAttempt
     ${EndIf}
@@ -839,7 +876,7 @@
     zcodeRetryExhaustedNoBackup:
     !insertmacro ZCodeReportInstallerStage "cleanup-retries-exhausted exit-code=$R0 recoverable=0"
     ${If} $LANGUAGE == 2052
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "旧版本清理失败（错误码 $R0）。本次更新没有完整备份：排除占用后可重试，取消将退出安装且无法自动恢复旧版本文件。日志：$ZCodeInstallerLogPath" /SD IDCANCEL IDRETRY OneMoreAttempt
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "旧版本清理失败（卸载器返回 $R0）。$\r$\n$ZCodeLastCleanupFailure$\r$\n本次更新没有完整备份。请退出旧版后重试，取消将退出安装且无法自动恢复旧版本文件。$\r$\n详情：${ZCODE_UNINSTALLER_LOG_PATH}" /SD IDCANCEL IDRETRY OneMoreAttempt
     ${Else}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Previous version cleanup failed (exit code $R0). No complete backup exists for this update: retry after resolving file locks, or cancel to exit setup without automatic restore. Log: $ZCodeInstallerLogPath" /SD IDCANCEL IDRETRY OneMoreAttempt
     ${EndIf}

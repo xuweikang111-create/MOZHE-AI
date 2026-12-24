@@ -33,6 +33,7 @@ import {
   type AiSdkModelRetryOptions,
   type ResolvedAiSdkModelRetryOptions,
 } from "./retry-policy.js";
+import { relayWire, streamTimeout } from "./relay-routing.js";
 import { resolveRetryOptionsForBudget } from "./retry-budget.js";
 import { DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS } from "./stream-idle-timeout.js";
 import { runGenerateText } from "./runner-generate.js";
@@ -127,7 +128,7 @@ export class AiSdkModelAdapter {
     this.logger = options.logger;
     this.retry = resolveAiSdkModelRetryOptions(options.retry, this.env);
     this.statusSink = options.statusSink;
-    this.streamIdleTimeoutMs = options.streamIdleTimeoutMs ?? DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS;
+    this.streamIdleTimeoutMs = options.streamIdleTimeoutMs ?? streamTimeout(this.env.ZCODE_HOME) ?? DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS;
     this.modelIoFullRetentionEnabled = options.modelIoFullRetentionEnabled ?? false;
   }
 
@@ -158,7 +159,11 @@ export class AiSdkModelAdapter {
   }
 
   createModel(options: CreateAiSdkModelOptions): Model {
+    const wire = options.providerConfig.access.type === "api-key"
+      ? relayWire(options.providerConfig.api.baseUrl, options.providerId, options.modelId, this.env.ZCODE_HOME)
+      : undefined;
     const boundResolution = this.execution.bindModel({
+      wire,
       providerId: options.providerId,
       modelId: options.modelId,
       providerConfig: options.providerConfig,
@@ -296,7 +301,7 @@ export class AiSdkModelAdapter {
     };
     return createModel({
       requestCapabilities: resolveModelRequestCapabilities(
-        options.providerConfig.api.type,
+        wire ?? options.providerConfig.api.type,
         options.providerConfig.access,
       ),
       providerId: resolved.providerId,

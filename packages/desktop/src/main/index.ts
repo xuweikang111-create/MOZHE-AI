@@ -329,7 +329,11 @@ import {
   enablePrivateFileKeyFallback,
   observeCredentialKeyFailures,
 } from "@zcode/shared/credential-security";
-import { resolveLowSpecMode } from "./modSettings.js";
+import { readModSettings, resolveLowSpecMode } from "./modSettings.js";
+const modSettings = readModSettings();
+if (modSettings.performanceMode === "minimal") process.env.ZCODE_MOD_MINIMAL = "1";
+if (modSettings.reduceMotion) process.env.ZCODE_MOD_REDUCE_MOTION = "1";
+if (modSettings.pauseHidden === false) process.env.ZCODE_MOD_REFRESH_HIDDEN = "1";
 
 // 魔改：低配置模式判定结果通过环境变量传给 Agent/渲染层子进程。
 if (resolveLowSpecMode()) {

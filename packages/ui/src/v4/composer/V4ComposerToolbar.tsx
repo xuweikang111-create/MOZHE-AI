@@ -103,6 +103,7 @@ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
+import { useRelayLabels } from "@/settings/model-provider-section/relayModelLabels.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import {
@@ -898,10 +899,17 @@ function V4ComposerModelControlsImpl({
     }),
     [intl],
   );
+  const relayLabels = useRelayLabels();
   const modelSelectGroups = useMemo<ModelSelectGroup[]>(() => {
     if (!modelSelectionView) return [];
-    return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels);
-  }, [displayProvider, modelGroupLabels, modelSelectionView]);
+    return buildRegistryModelSelectGroups(displayProvider, modelSelectionView, modelGroupLabels).map(group => {
+      if (!group.items.some(item => relayLabels[item.value])) return group;
+      return { ...group, items: group.items.map(item => {
+        const meta = relayLabels[item.value];
+        return meta ? {...item, name: (meta.favorite ? "★ " : "") + (meta.alias || item.name)} : item;
+      }).sort((a,b) => Number(!!relayLabels[b.value]?.favorite) - Number(!!relayLabels[a.value]?.favorite)) };
+    });
+  }, [displayProvider, modelGroupLabels, modelSelectionView, relayLabels]);
 
   // 修复：恢复「管理模型」入口（老版 onManageModels = 打开设置页并定位模型供应商区）。
   const handleOpenModelProviderSettings = useCallback(() => {

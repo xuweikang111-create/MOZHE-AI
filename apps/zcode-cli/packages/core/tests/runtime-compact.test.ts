@@ -68,6 +68,7 @@ import { createReadFileStatePathKey } from "../src/tool/read-file-state.js";
 import type { ReadFileStateEntry, ReadFileStateMap } from "../src/tool/types.js";
 import { estimateCurrentModelInputTokens } from "../src/runtime/methods/compact.js";
 import { resolveApprovedPlanFilePath } from "../src/runtime/helpers/plan-file-continuity.js";
+import { resolve } from "node:path";
 import { MemoryFileSystem } from "./memory-test-utils.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import {
@@ -1863,13 +1864,13 @@ describe("AgentRuntime manual compact", () => {
     const requests: Array<Array<{ role: string; content: string }>> = [];
     let normalResponseCount = 0;
     const files = {
-      current: `${workspace}/src/current.ts`,
-      range: `${workspace}/src/range.ts`,
-      large: `${workspace}/src/large.ts`,
-      written: `${workspace}/src/written.ts`,
-      unreadable: `${workspace}/src/unreadable.ts`,
-      bashBackfill: `${workspace}/src/bash-backfill.ts`,
-      instructions: `${workspace}/AGENTS.md`,
+      current: resolve(workspace, "src/current.ts"),
+      range: resolve(workspace, "src/range.ts"),
+      large: resolve(workspace, "src/large.ts"),
+      written: resolve(workspace, "src/written.ts"),
+      unreadable: resolve(workspace, "src/unreadable.ts"),
+      bashBackfill: resolve(workspace, "src/bash-backfill.ts"),
+      instructions: resolve(workspace, "AGENTS.md"),
       plan: resolveApprovedPlanFilePath({ sessionId, workspaceRoot: workspace }),
       memory: "/Users/dev/.codex/memories/private-note.md",
     };
@@ -2076,8 +2077,8 @@ describe("AgentRuntime manual compact", () => {
     const workspace = "/tmp/zcode-runtime-compact-read-state-permission";
     const store = createRecordingSessionStore();
     const eventStore = createTestSessionEventStore();
-    const denied = `${workspace}/src/denied.ts`;
-    const asked = `${workspace}/src/asked.ts`;
+    const denied = resolve(workspace, "src/denied.ts");
+    const asked = resolve(workspace, "src/asked.ts");
     const fileSystemPort = new MemoryFileSystem({
       [denied]: "export const denied = 'secret';\n",
       [asked]: "export const asked = 'visible';\n",
@@ -2159,7 +2160,7 @@ describe("AgentRuntime manual compact", () => {
     const sessionId = createSessionId("runtime-compact-read-state-abort");
     const workspace = "/tmp/zcode-runtime-compact-read-state-abort";
     const store = createRecordingSessionStore();
-    const file = `${workspace}/src/current.ts`;
+    const file = resolve(workspace, "src/current.ts");
     const controller = new AbortController();
     class AbortingFileSystem extends MemoryFileSystem {
       override async readTextFileRange(
@@ -2261,7 +2262,7 @@ describe("AgentRuntime manual compact", () => {
         },
       };
 
-      const filePath = "/tmp/zcode-runtime-compact-read-state-resume/src/current.ts";
+      const filePath = resolve("/tmp/zcode-runtime-compact-read-state-resume/src/current.ts");
       const fileSystemPort = new MemoryFileSystem({ [filePath]: "export const persisted = 42;\n" });
       const runtime = createTestAgentRuntime(
         sessionId,
@@ -2334,7 +2335,7 @@ describe("AgentRuntime manual compact", () => {
         .join("\n");
 
       expect(postResumeContext).toContain(
-        `Called the Read tool with the following input: {"file_path":"${filePath}"}`,
+        `Called the Read tool with the following input: ${JSON.stringify({ file_path: filePath })}`,
       );
       expect(postResumeContext).toContain("1\texport const persisted = 42;");
       expect(postResumeContext).not.toContain("Recent file read before compact");
@@ -2488,7 +2489,8 @@ describe("AgentRuntime manual compact", () => {
     const requests: Array<{ messages: Array<{ content: unknown; role: string }> }> = [];
     const planMarker = "E2E_PLAN_FILE_COMPACT_CONTINUITY_MARKER";
     const fileSystemPort = new MemoryFileSystem({
-      "/workspace/project/.zcode/plans/plan-sess_runtime-compact-plan-file-reference.md": `1. Preserve ${planMarker}\n2. Continue after compact`,
+      [resolveApprovedPlanFilePath({ sessionId, workspaceRoot: "/workspace/project" })]:
+        `1. Preserve ${planMarker}\n2. Continue after compact`,
     });
     const modelImplementation = {
       async generateText(request: {
@@ -3765,8 +3767,8 @@ describe("AgentRuntime manual compact", () => {
     const store = createRecordingSessionStore({
       failTextPartContaining: secondReminderMarker,
     });
-    const firstFile = "/tmp/zcode-runtime-compact-reminder-persist-fail/src/first.ts";
-    const secondFile = "/tmp/zcode-runtime-compact-reminder-persist-fail/src/second.ts";
+    const firstFile = resolve("/tmp/zcode-runtime-compact-reminder-persist-fail/src/first.ts");
+    const secondFile = resolve("/tmp/zcode-runtime-compact-reminder-persist-fail/src/second.ts");
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -3934,7 +3936,7 @@ describe("AgentRuntime manual compact", () => {
     );
     expect(compactRequest).not.toContain("continue with enough context to trigger auto compact");
     expect(boundary).toMatchObject({
-      autoCompactThreshold: 109,
+      autoCompactThreshold: 102, // min(120 - 1 - 10, 120 × 85%)
       trigger: CompactTrigger.Auto,
       phase: CompactPhase.PreRequest,
       compactReason: CompactReason.ContextLimit,
@@ -4536,7 +4538,7 @@ describe("AgentRuntime manual compact", () => {
       "normal",
     ]);
     expect(boundary).toMatchObject({
-      autoCompactThreshold: 109,
+      autoCompactThreshold: 102, // min(120 - 1 - 10, 120 × 85%)
       trigger: CompactTrigger.Auto,
       phase: CompactPhase.PreRequest,
       compactReason: CompactReason.ContextLimit,
@@ -5248,7 +5250,7 @@ describe("AgentRuntime manual compact", () => {
       },
     };
 
-    const readFilePath = "/tmp/zcode-reactive-compact-resume-tail/src/current.ts";
+    const readFilePath = resolve("/tmp/zcode-reactive-compact-resume-tail/src/current.ts");
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -5289,7 +5291,7 @@ describe("AgentRuntime manual compact", () => {
       indexOrder(postCompactContext ?? "", [
         "Reactive resume summary",
         "normal response 2",
-        `Called the Read tool with the following input: {"file_path":"${readFilePath}"}`,
+        `Called the Read tool with the following input: ${JSON.stringify({ file_path: readFilePath })}`,
         "trigger reactive resume overflow",
       ]),
     ).toBe(true);
@@ -5323,7 +5325,7 @@ describe("AgentRuntime manual compact", () => {
       indexOrder(postResumeContext ?? "", [
         "Reactive resume summary",
         "normal response 2",
-        `Called the Read tool with the following input: {"file_path":"${readFilePath}"}`,
+        `Called the Read tool with the following input: ${JSON.stringify({ file_path: readFilePath })}`,
         "trigger reactive resume overflow",
         "continue after reactive compact resume",
       ]),
@@ -6455,6 +6457,7 @@ describe("AgentRuntime manual compact", () => {
     const eventStore = createTestSessionEventStore();
     let compactAttempts = 0;
     let normalAttempts = 0;
+    let recovered = false;
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -6474,6 +6477,13 @@ describe("AgentRuntime manual compact", () => {
               const lastContent = providerContentToText(request.messages.at(-1)?.content);
               if (lastContent.includes("create a detailed summary")) {
                 compactAttempts++;
+                if (recovered) {
+                  return {
+                    finishReason: "stop",
+                    text: "<summary>Recovered context</summary>",
+                    usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 },
+                  };
+                }
                 return {
                   finishReason: "stop",
                   text: "",
@@ -6518,6 +6528,19 @@ describe("AgentRuntime manual compact", () => {
       }),
     ]);
     expect(events.some((event) => event.type === SessionEventType.CompactBoundary)).toBe(false);
+
+    recovered = true;
+    await runtime.executeTurn("/compact");
+    expect(compactAttempts).toBe(7);
+    await runtime.executeTurn("first prompt after recovery");
+    await runtime.executeTurn("second prompt after recovery");
+    await runtime.executeTurn("third prompt after recovery");
+    const boundaries = (await eventStore.getEvents(sessionId)).filter(
+      (event) => event.type === SessionEventType.CompactBoundary,
+    );
+    expect(boundaries[0]?.payload).toMatchObject({ trigger: CompactTrigger.Manual });
+    expect(boundaries[1]?.payload).toMatchObject({ trigger: CompactTrigger.Auto });
+    expect(normalAttempts).toBe(7);
   });
 });
 

@@ -307,7 +307,7 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
                     : "completed";
         return {
           icon: MARKER_ARCHIVE_ICON,
-          label: intl.formatMessage({ id: `${scope}.${statusMessage}` }),
+          label: intl.formatMessage({ id: `${scope}.${statusMessage}` }) + (running && marker.attempt && marker.maxAttempts ? ` · ${marker.attempt}/${marker.maxAttempts}` : marker.failureLabel ? ` · ${marker.failureLabel}` : ""),
           running,
         };
       }

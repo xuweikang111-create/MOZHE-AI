@@ -1,3 +1,4 @@
+import type { RelayPreferences } from "./relayPreferences.js";
 import type { Event } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
 import {
@@ -86,10 +87,10 @@ export interface IProviderSettingsService {
   relayLogout(providerId: ProviderId): Promise<ProviderSettingsView>;
   /** 魔改：查询中转站账号登录态与额度。 */
   relayAccountStatus(providerId: ProviderId): Promise<RelayAccountStatus>;
-  /** 魔改：登录后按需从中转站 /v1/models 拉取模型并加入该 Provider。 */
-  relaySyncModels(
-    providerId: ProviderId,
-  ): Promise<{ view: ProviderSettingsView; models: string[]; added: string[] }>;
+  relayPreferences(providerId: ProviderId, patch?: Partial<RelayPreferences>): Promise<RelayPreferences>;
+  discoverProviderModels(providerId: ProviderId, baseUrl: string, type: string): Promise<string[]>;
+  relayListModels(providerId: ProviderId): Promise<string[]>;
+  relayAddModels(providerId: ProviderId, ids: string[]): Promise<ProviderSettingsView>;
 }
 
 export const IProviderSettingsService = createServiceDescriptor<IProviderSettingsService>(
@@ -232,7 +233,10 @@ export function createProviderSettingsService(
     relayLogin: async (input) => {
       await ensureReady();
       if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
+      const target = facade.getView().providers.find(p => p.providerId === input.providerId);
+      if (!target?.templateId?.startsWith("mozhe-relay")) throw new Error("请先选择中转站分组");
       const result = await relayLogin.login(input);
+      if (result.status.choices) return { view: facade.getView(), status: result.status };
       try {
         const provider = facade
           .getView()
@@ -244,14 +248,16 @@ export function createProviderSettingsService(
           existingAccess && "apiKeyManagementUrl" in existingAccess
             ? existingAccess.apiKeyManagementUrl
             : undefined;
+        relayLogin.preferences(input.providerId, { protocols: {} });
         const view = await facade.savePersonalProviderOverlay(input.providerId, {
           ...personal,
+          api: { ...personal.api, baseUrl: "https://api.mozhe.world/v1" },
           access: {
             type: "api-key",
             apiKey: result.apiKey,
             ...(apiKeyManagementUrl ? { apiKeyManagementUrl } : {}),
           },
-        });
+        }, input.groupName?.trim() ? { providerName: `MOZHE AI · ${input.groupName.trim().slice(0, 36)}` } : undefined);
         return { view, status: result.status };
       } catch (error) {
         // 凭据已写入但 Provider 保存失败时回滚凭据，避免“界面未登录、后台却存着令牌”。
@@ -283,10 +289,39 @@ export function createProviderSettingsService(
       if (!relayLogin) return { providerId, loggedIn: false };
       return relayLogin.status(providerId);
     },
-    relaySyncModels: async (providerId) => {
+    relayPreferences: async (providerId, patch) => {
+      await ensureReady();
+      const provider = facade.getView().providers.find(p => p.providerId === providerId);
+      if (!relayLogin || !provider?.templateId?.startsWith("mozhe-relay")) throw new Error("请选择中转站分组");
+      return relayLogin.preferences(providerId, patch);
+    },
+    discoverProviderModels: async (providerId, baseUrl, type) => {
+      await ensureReady();
+      await facade.waitForProviderOperations(providerId);
+      const connection = () => {
+        const provider = facade.getView().providers.find(p => p.providerId === providerId);
+        const { api, access } = provider?.effectiveConfig ?? {};
+        if (!provider?.enabled || provider.templateId?.startsWith("mozhe-relay") ||
+          !api || api.baseUrl !== baseUrl || api.type !== type || access?.type !== "api-key" || !access.apiKey) {
+          throw new Error("连接已变更，请检查供应商地址和密钥是否已保存");
+        }
+        return access.apiKey;
+      };
+      if (!relayLogin) throw new Error("当前环境不支持自动获取模型");
+      const apiKey = connection();
+      const ids = await relayLogin.discover({ providerId, baseUrl, type, apiKey });
+      if (connection() !== apiKey) throw new Error("密钥已变更，请重新获取模型");
+      return ids;
+    },
+    relayListModels: async (providerId) => {
+      await ensureReady();
+      if (!relayLogin) throw new Error("中转站不可用");
+      return relayLogin.listModels(providerId);
+    },
+    relayAddModels: async (providerId, ids) => {
       await ensureReady();
       if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
-      const ids = await relayLogin.listModels(providerId);
+      if (!ids.length || ids.some(id => !id.trim() || id.length > 512)) throw new Error("请选择有效模型");
       const view = facade.getView();
       const provider = view.providers.find((item) => item.providerId === providerId);
       if (!provider) throw new Error(`未找到 Provider: ${providerId}`);
@@ -295,8 +330,11 @@ export function createProviderSettingsService(
         ...(provider.personalConfig?.personalModelIds ?? []),
         ...provider.models.map((item) => item.modelId),
       ]);
-      const added = ids.filter((modelId) => !existing.has(modelId));
-      if (added.length === 0) return { view, models: ids, added };
+      if (!provider.templateId?.startsWith("mozhe-relay") && provider.effectiveConfig?.access?.type !== "api-key") {
+        throw new Error("当前供应商不支持批量添加模型");
+      }
+      const added = [...new Set(ids)].filter((modelId) => !existing.has(modelId));
+      if (added.length === 0) return view;
       const nextView = await facade.addPersonalModels(
         providerId,
         added.map((modelId) => ({
@@ -305,7 +343,7 @@ export function createProviderSettingsService(
         })),
         true,
       );
-      return { view: nextView, models: ids, added };
+      return nextView;
     },
   };
 }

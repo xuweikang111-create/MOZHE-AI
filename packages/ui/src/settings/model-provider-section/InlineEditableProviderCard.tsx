@@ -26,6 +26,7 @@ import {
 } from "./ProviderCardSections.js";
 import { resolveModelProviderDisplayName } from "./constants.js";
 import { RelayLoginCard } from "./RelayLoginCard.js";
+import { ProviderDiscovery } from "./ProviderDiscovery.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
 import { MODEL_PROVIDER_TEXT_IDLE_TRIGGER_MS, useIdleTrigger } from "./useIdleTrigger.js";
 import { useOptimisticReorder } from "./useOptimisticReorder.js";
@@ -194,6 +195,9 @@ export function InlineEditableProviderCard({
   const [baseUrlValue, setBaseUrlValue] = useState(provider.config.api?.baseUrl ?? "");
   const [apiKeyValue, setApiKeyValue] = useState(getProviderFormApiKey(provider));
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
+  const [discoveryVersion, setDiscoveryVersion] = useState(0);
+  const [autoDiscovery, setAutoDiscovery] = useState(0);
+  const keyEdited = useRef(false);
   const [savingEnabled, setSavingEnabled] = useState(false);
   const authoritativeModels = useMemo(
     () => resolveVisibleProviderModelsForEdit(provider),
@@ -506,6 +510,8 @@ export function InlineEditableProviderCard({
 
   const handleBaseUrlValueChange = useCallback(
     (value: string) => {
+      keyEdited.current = false;
+      setAutoDiscovery(0);
       markDraftDirty("baseUrlValue");
       draftRef.current.baseUrlValue = value;
       setBaseUrlValue(value);
@@ -516,6 +522,9 @@ export function InlineEditableProviderCard({
 
   const handleApiKeyValueChange = useCallback(
     (value: string) => {
+      keyEdited.current = true;
+      setAutoDiscovery(0);
+      setDiscoveryVersion(v => v + 1);
       markDraftDirty("apiKeyValue");
       draftRef.current.apiKeyValue = value;
       setApiKeyValue(value);
@@ -586,8 +595,11 @@ export function InlineEditableProviderCard({
   );
 
   const handleApiKeyBlur = useCallback(() => {
+    // 仅在用户完成密钥输入后自动查询；仅修改地址不得把已有密钥自动发往新站点。
+    if (keyEdited.current && draftRef.current.apiKeyValue.trim()) setAutoDiscovery(discoveryVersion);
+    keyEdited.current = false;
     void commitPendingDraft("api-key-blur").catch(() => undefined);
-  }, [commitPendingDraft]);
+  }, [commitPendingDraft, discoveryVersion]);
 
   const handleTextCommitKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") {
@@ -747,6 +759,7 @@ export function InlineEditableProviderCard({
   }, [onDelete]);
 
   const headerProviderName = providerDisplayName;
+  const isRelay = provider.templateId?.startsWith("mozhe-relay");
   const isAccountProvider = provider.config.access?.type === "zhipu-account";
   const isApiKeyProvider = isApiKeyAccess(provider.config.access);
   const effectiveHeaderVisible = headerVisible && statusSection === undefined;
@@ -809,7 +822,7 @@ export function InlineEditableProviderCard({
       {statusSection}
 
       <div className="space-y-3">
-        {isAccountProvider ? null : (
+        {isAccountProvider || isRelay ? null : (
           <ProviderConnectionSection
             provider={provider}
             readOnly={readOnlyEndpoints}
@@ -824,7 +837,7 @@ export function InlineEditableProviderCard({
           />
         )}
 
-        {isApiKeyProvider ? (
+        {isApiKeyProvider && !isRelay ? (
           <ProviderApiKeySection
             apiKeyValue={apiKeyValue}
             apiKeyVisible={apiKeyVisible}
@@ -839,17 +852,22 @@ export function InlineEditableProviderCard({
           />
         ) : null}
 
-        {provider.templateId?.startsWith("mozhe-relay") ? (
-          <RelayLoginCard
+        {!isRelay && provider.config.access?.type === "api-key" && provider.enabled && (
+          <ProviderDiscovery
+            key={`${provider.providerId}:${discoveryVersion}:${apiFormat}:${baseUrlValue}`}
             providerId={provider.providerId}
-            defaultServerUrl={
-              provider.config.api?.baseUrl
-                ? provider.config.api.baseUrl.replace(/\/v1\/?$/u, "")
-                : undefined
-            }
+            baseUrl={provider.config.api?.baseUrl ?? ""}
+            type={apiFormat}
+            ready={Boolean(baseUrlValue.trim() && apiKeyValue.trim()) &&
+              provider.config.api?.baseUrl?.replace(/\/+$/, "") === baseUrlValue.trim().replace(/\/+$/, "") &&
+              provider.config.api?.type === apiFormat && getProviderFormApiKey(provider) === apiKeyValue}
+            auto={autoDiscovery}
+            models={models}
           />
-        ) : null}
-
+        )}
+        {isRelay ? (
+          <RelayLoginCard key={provider.providerId} providerId={provider.providerId} models={models} onTest={handleTestModel} />
+        ) : (
         <ProviderModelsSection
           // 不同 Provider 可以有同名模型；不能复用上一供应商的打开中草稿和版本。
           key={provider.providerId}
@@ -865,7 +883,7 @@ export function InlineEditableProviderCard({
           onAddModel={handleAddModel}
           onReorderModelIds={onReorderModelIds ? handleReorderModelIds : undefined}
           settingsRevision={settingsRevision ?? 0}
-        />
+        />)}
       </div>
     </div>
   );

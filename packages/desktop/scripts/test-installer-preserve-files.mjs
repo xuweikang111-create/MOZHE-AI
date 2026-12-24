@@ -513,6 +513,13 @@ if (process.platform !== "win32") {
         throw new Error(`${scenario}: recoverable application backup was lost`);
       }
       const installerLog = readFileSync(installerLogPath, "utf8");
+      if (!installSucceeds && !malformed) {
+        assert.match(
+          installerLog,
+          /old-uninstaller exit-code=2 [^\r\n]*cleanup-failed reason=delete-failed path=owned-by-zcode\.txt win32-error=/,
+          `${scenario}: installer must report the uninstaller's file-level diagnostic`,
+        );
+      }
       // 重试耗尽的提示按是否存在完整备份切换；recoverable 标志验证提示分支与文件状态一致。
       if (
         !installSucceeds &&

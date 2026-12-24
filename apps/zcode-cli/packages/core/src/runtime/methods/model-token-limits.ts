@@ -8,13 +8,22 @@ import type { AgentRuntimeInternal } from "../internal.js";
 
 const DEFAULT_NORMAL_REQUEST_MAX_OUTPUT_TOKENS = 32_000;
 
+let groupSettings: Record<string, { summaryModel?: string }> = {};
+let attempts = 3;
+export function compactOptions(providerId?: string) {
+  readModCompactConfig();
+  const summaryModel = groupSettings[`provider:${providerId}`]?.summaryModel;
+  return { attempts, summaryModel: typeof summaryModel === "string" ? summaryModel.trim() : "" };
+}
 let modCompactCache: { at: number; config: Partial<AutoCompactPolicyConfig> } | null = null;
 
 /** 魔改：读取 ~/.zcode/v2/mod-settings.json 的 compact 段，允许用户提前触发自动压缩（如 bufferTokens）。 */
 function readModCompactConfig(): Partial<AutoCompactPolicyConfig> {
   const now = Date.now();
   if (modCompactCache && now - modCompactCache.at < 10_000) return modCompactCache.config;
-  let config: Partial<AutoCompactPolicyConfig> = {};
+  let config: Partial<AutoCompactPolicyConfig> = { earlyPercent: 85 };
+  groupSettings = {};
+  attempts = 3;
   try {
     const home = process.env.ZCODE_HOME?.trim();
     const file = home
@@ -22,9 +31,14 @@ function readModCompactConfig(): Partial<AutoCompactPolicyConfig> {
       : join(homedir(), ".zcode", "v2", "mod-settings.json");
     if (existsSync(file)) {
       const parsed = JSON.parse(readFileSync(file, "utf-8")) as {
-        compact?: { bufferTokens?: unknown; maxConsecutiveFailures?: unknown };
+        relayGroups?: typeof groupSettings;
+        compact?: { bufferTokens?: unknown; maxConsecutiveFailures?: unknown; enabled?: boolean; percent?: number; attempts?: number };
       };
+      groupSettings = parsed?.relayGroups ?? {};
       const compact = parsed?.compact;
+      if (typeof compact?.enabled === "boolean") config.enabled = compact.enabled;
+      if (compact?.percent && compact.percent >= 70 && compact.percent <= 90 && Number.isInteger(compact.percent)) config.earlyPercent = compact.percent;
+      if (compact?.attempts && compact.attempts >= 1 && compact.attempts <= 5 && Number.isInteger(compact.attempts)) attempts = compact.attempts;
       if (compact && typeof compact === "object") {
         if (
           typeof compact.bufferTokens === "number" &&
@@ -36,14 +50,14 @@ function readModCompactConfig(): Partial<AutoCompactPolicyConfig> {
         if (
           typeof compact.maxConsecutiveFailures === "number" &&
           Number.isFinite(compact.maxConsecutiveFailures) &&
-          compact.maxConsecutiveFailures > 0
+          compact.maxConsecutiveFailures >= 1
         ) {
           config.maxConsecutiveFailures = Math.floor(compact.maxConsecutiveFailures);
         }
       }
     }
   } catch {
-    config = {};
+    config = { earlyPercent: 85 };
   }
   modCompactCache = { at: now, config };
   return config;

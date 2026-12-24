@@ -910,6 +910,7 @@ export interface ModelCompletePayload {
   content: string;
   contextUsageBreakdown?: ContextUsageBreakdownItem[];
   contextWindow?: number;
+  autoCompactThresholdTokens?: number | null;
   fileChanges?: TurnFileChangeSummary;
   querySource?: string;
   stopReason: string;

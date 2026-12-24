@@ -2748,6 +2748,16 @@ function ConversationComposerImpl({
   // useMemo：composer 随流式 snapshot 高频重渲染，控制簇只在语义依赖变化时重建，
   // 避免每个 token 批次都重建 Tooltip/Select 子树。
   const composerUsage = snapshot?.usage ?? null;
+  const compression = useMemo(() => {
+    let count = 0;
+    let running = false;
+    for (const row of snapshot?.rows.window ?? []) {
+      if (row.kind !== "timelineMarker" || row.marker.type !== "compact") continue;
+      if (row.marker.status === "success") count++;
+      running = row.marker.status === "running";
+    }
+    return { count, running };
+  }, [snapshot?.rows.window]);
   const composerPhase = snapshot?.control.phase ?? null;
   const handleSelectModelTrace = useCallback(
     (
@@ -3175,6 +3185,10 @@ function ConversationComposerImpl({
           topContent={topContentNode}
           footerContent={
             <ModUsageBar
+              key={sessionId ?? "draft"}
+              context={composerUsage?.contextWindow}
+              compactCount={compression.count}
+              compacting={compression.running}
               workspacePath={workspacePath}
               workspaceIdentity={workspaceIdentity}
               sessionId={sessionId ?? null}

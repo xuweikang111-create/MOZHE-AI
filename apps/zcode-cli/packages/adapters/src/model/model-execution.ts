@@ -209,6 +209,7 @@ export class AiSdkModelExecution {
     readonly providerId: string;
     readonly modelId: string;
     readonly providerConfig: RegistryProviderConfig;
+    readonly wire?: RegistryProviderConfig["api"]["type"];
     readonly supportsJsonSchemaOutput: boolean;
     readonly optionSpecs: {
       readonly reasoningLevel: { readonly map: string };
@@ -229,9 +230,10 @@ export class AiSdkModelExecution {
     readonly providerId: string;
     readonly modelId: string;
     readonly providerConfig: RegistryProviderConfig;
+    readonly wire?: RegistryProviderConfig["api"]["type"];
     readonly supportsJsonSchemaOutput: boolean;
   }): AiSdkModelSnapshot {
-    const configuredProvider = toAiSdkProviderConfig(input.providerId, input.providerConfig);
+    const configuredProvider = toAiSdkProviderConfig(input.providerId, input.providerConfig, input.wire);
     // 重构后模型 SDK 曾只接到用户 Header，漏掉版本和站点归因；在公共绑定边界恢复，
     // 不依赖签名成功，不给各业务重复补头，也不修改 Provider 或已绑定 Model 的配置。
     configuredProvider.headers = mergeModelRequestHeaders(
@@ -423,6 +425,7 @@ interface AiSdkModelSnapshot {
 function toAiSdkProviderConfig(
   providerId: string,
   config: RegistryProviderConfig,
+  wire = config.api.type,
 ): AiSdkProviderConfig {
   const common = {
     ...(config.access.type !== "zhipu-account" && config.access.apiKey
@@ -430,10 +433,10 @@ function toAiSdkProviderConfig(
       : {}),
     baseURL: config.api.baseUrl,
     ...(config.api.headers ? { headers: { ...config.api.headers } } : {}),
-    providerOptions: { apiFormat: config.api.type },
+    providerOptions: { apiFormat: wire },
     access: config.access,
   };
-  switch (config.api.type) {
+  switch (wire) {
     case "anthropic-messages":
       return { kind: "anthropic", ...common };
     case "openai-responses":

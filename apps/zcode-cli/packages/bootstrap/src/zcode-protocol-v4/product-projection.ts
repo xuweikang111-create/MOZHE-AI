@@ -6190,8 +6190,7 @@ export class ProductProjection {
               : {
                   usedTokens,
                   maxTokens,
-                  autoCompactThresholdTokens:
-                    this.snapshot.usage.contextWindow?.autoCompactThresholdTokens ?? null,
+                  autoCompactThresholdTokens: payload.autoCompactThresholdTokens ?? null,
                   ...(payload.cacheHit ? { cache: payload.cacheHit } : {}),
                   ...(payload.contextUsageBreakdown && payload.contextUsageBreakdown.length > 0
                     ? { breakdown: payload.contextUsageBreakdown }
@@ -6216,6 +6215,16 @@ export class ProductProjection {
   // 归属：marker 落在事件到达时的行尾，客户端零归属逻辑。
 
   private onCompactLifecycle(event: SessionEvent): ConversationDelta[] {
+    function compactFailureLabel(reason?: string) {
+      const text = reason ?? "";
+      if (/timeout|timed.out|超时/i.test(text)) return "请求超时";
+      if (/quota|余额|insufficient|billing|402/i.test(text)) return "请检查分组额度";
+      if (/401|403|auth|permission/i.test(text)) return "请检查令牌权限";
+      if (/429|rate.limit/i.test(text)) return "请求过于频繁";
+      if (/too.long|length|overflow|context.window/i.test(text)) return "超过模型上下文限制";
+      if (/unsupported|not.found|404/i.test(text)) return "请检查模型与协议";
+      return "摘要未完成，原对话已保留";
+    }
     const payload = event.payload as CompactLifecyclePayload & {
       anchorMessageId?: string;
       tailStartMessageId?: string;
@@ -6252,6 +6261,8 @@ export class ProductProjection {
       payload.truePostCompactTokenCount ?? payload.postCompactTokenCount ?? prev?.tokensAfter;
     const marker: TimelineMarkerPayload = {
       type: "compact",
+      ...(payload.attempt ? { attempt: payload.attempt, maxAttempts: payload.maxAttempts } : {}),
+      ...(status === "failed" ? { failureLabel: compactFailureLabel(payload.reason) } : {}),
       origin: prev?.origin ?? mapCompactMarkerOrigin(payload.trigger),
       status,
       // 终态事件才带 token 计数；upsert 时保留已知值（retry 不清零）。
