@@ -7,6 +7,8 @@ const USAGE_REFRESH_MS = 60_000;
 const USAGE_REFRESH_LOW_SPEC_MS = 120_000;
 const DEBUG_REFRESH_MS = 2_500;
 const DEBUG_REFRESH_LOW_SPEC_MS = 5_000;
+const CONVERSATION_USAGE_REFRESH_MS = 5_000;
+const CONVERSATION_USAGE_REFRESH_LOW_SPEC_MS = 10_000;
 
 function isLowSpecMode(): boolean {
   return (
@@ -62,26 +64,30 @@ export function computeTodayAndMonthTokens(
   return { todayTokens, monthTokens };
 }
 
-export function computeConversationMetrics(snapshot: SessionDebugSnapshot | null): {
-  tokensPerSecond: number | null;
-  conversationTokens: number;
-} {
-  if (!snapshot || snapshot.rounds.length === 0) {
-    return { tokensPerSecond: null, conversationTokens: 0 };
+/** 从调试快照计算最近一轮输出速度（tok/s）；仅用于速度展示。 */
+export function computeLatestTokensPerSecond(
+  snapshot: SessionDebugSnapshot | null,
+): number | null {
+  if (!snapshot || snapshot.rounds.length === 0) return null;
+  for (let index = snapshot.rounds.length - 1; index >= 0; index -= 1) {
+    const value = snapshot.rounds[index]?.tokensPerSecond;
+    if (value !== null && value !== undefined && Number.isFinite(value)) return value;
   }
-  let conversationTokens = 0;
-  let tokensPerSecond: number | null = null;
+  return null;
+}
+
+/** 调试快照只有最近 200 轮，仅在会话总用量接口失败时作为兜底。 */
+export function sumDebugRoundTokens(snapshot: SessionDebugSnapshot | null): number {
+  if (!snapshot) return 0;
+  let total = 0;
   for (const round of snapshot.rounds) {
     const usage = round.usage ?? {};
-    const total =
+    const value =
       usage.totalTokens ??
       (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) + (usage.reasoningTokens ?? 0);
-    if (Number.isFinite(total)) conversationTokens += total;
-    if (round.tokensPerSecond !== null && round.tokensPerSecond !== undefined) {
-      tokensPerSecond = round.tokensPerSecond;
-    }
+    if (Number.isFinite(value)) total += value;
   }
-  return { tokensPerSecond, conversationTokens };
+  return total;
 }
 
 /**
@@ -106,6 +112,7 @@ export function ModUsageBar({
     usageCache?.snapshot ?? null,
   );
   const [debugSnapshot, setDebugSnapshot] = useState<SessionDebugSnapshot | null>(null);
+  const [conversationTokens, setConversationTokens] = useState<number | null>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -140,6 +147,7 @@ export function ModUsageBar({
   useEffect(() => {
     if (!sessionId) {
       setDebugSnapshot(null);
+      setConversationTokens(null);
       return;
     }
     let disposed = false;
@@ -169,15 +177,54 @@ export function ModUsageBar({
     };
   }, [sessionId, workspaceIdentity, workspacePath, zcodeAgentService]);
 
+  useEffect(() => {
+    if (!sessionId) {
+      setConversationTokens(null);
+      return;
+    }
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const intervalMs = isLowSpecMode()
+      ? CONVERSATION_USAGE_REFRESH_LOW_SPEC_MS
+      : CONVERSATION_USAGE_REFRESH_MS;
+    const refresh = async () => {
+      try {
+        if (typeof document !== "undefined" && document.hidden) {
+          return;
+        }
+        const result = await zcodeAgentService.getTaskTokenUsage({
+          workspacePath,
+          workspaceIdentity,
+          sessionId,
+        });
+        if (!disposed) setConversationTokens(result.totalTokens);
+      } catch {
+        // 会话尚未落库/已删除：保留兜底值。
+      } finally {
+        if (!disposed) timer = setTimeout(() => void refresh(), intervalMs);
+      }
+    };
+    void refresh();
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
+  }, [sessionId, workspaceIdentity, workspacePath, zcodeAgentService]);
+
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const { todayTokens, monthTokens } = useMemo(
     () => computeTodayAndMonthTokens(usageSnapshot, timeZone),
     [usageSnapshot, timeZone],
   );
-  const { tokensPerSecond, conversationTokens } = useMemo(
-    () => computeConversationMetrics(debugSnapshot),
+  const tokensPerSecond = useMemo(
+    () => computeLatestTokensPerSecond(debugSnapshot),
     [debugSnapshot],
   );
+  const fallbackConversationTokens = useMemo(
+    () => sumDebugRoundTokens(debugSnapshot),
+    [debugSnapshot],
+  );
+  const effectiveConversationTokens = conversationTokens ?? fallbackConversationTokens;
 
   const speedLabel =
     tokensPerSecond !== null && Number.isFinite(tokensPerSecond)
@@ -185,26 +232,32 @@ export function ModUsageBar({
       : "—";
 
   return (
-    <span
+    <div
       data-testid="mod-usage-bar"
-      className="inline-flex min-w-0 items-center gap-2 text-ui-sm text-foreground-subtle"
+      className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-1 text-ui-sm text-foreground-subtle"
     >
       <span title="最近一轮模型输出速度">
         速度 <span className="font-mono tabular-nums text-foreground">{speedLabel}</span>
       </span>
       <span aria-hidden="true">·</span>
       <span title="本月累计 token 用量">
-        本月 <span className="font-mono tabular-nums text-foreground">{formatYiTokens(monthTokens)}</span>
+        本月{" "}
+        <span className="font-mono tabular-nums text-foreground">
+          {formatYiTokens(monthTokens)}
+        </span>
       </span>
       <span aria-hidden="true">·</span>
       <span title="今日累计 token 用量">
-        今日 <span className="font-mono tabular-nums text-foreground">{formatYiTokens(todayTokens)}</span>
+        今日{" "}
+        <span className="font-mono tabular-nums text-foreground">
+          {formatYiTokens(todayTokens)}
+        </span>
       </span>
       <span aria-hidden="true">·</span>
       <span title="当前对话累计 token 用量">
         对话{" "}
         <span className="font-mono tabular-nums text-foreground">
-          {formatYiTokens(conversationTokens)}
+          {formatYiTokens(effectiveConversationTokens)}
         </span>
       </span>
       {onSendCompressionCommand ? (
@@ -212,7 +265,7 @@ export function ModUsageBar({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-5 px-1.5 text-ui-sm"
+          className="ml-auto h-5 px-1.5 text-ui-sm"
           disabled={compressionDisabled}
           title="手动压缩当前上下文（自动压缩在上下文接近上限时触发）"
           onClick={() => onSendCompressionCommand("/compact")}
@@ -220,6 +273,6 @@ export function ModUsageBar({
           压缩
         </Button>
       ) : null}
-    </span>
+    </div>
   );
 }

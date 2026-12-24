@@ -233,25 +233,31 @@ export function createProviderSettingsService(
       await ensureReady();
       if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
       const result = await relayLogin.login(input);
-      const provider = facade
-        .getView()
-        .providers.find((item) => item.providerId === input.providerId);
-      if (!provider) throw new Error(`未找到 Provider: ${input.providerId}`);
-      const personal = provider.personalConfig ?? {};
-      const existingAccess = personal.access;
-      const apiKeyManagementUrl =
-        existingAccess && "apiKeyManagementUrl" in existingAccess
-          ? existingAccess.apiKeyManagementUrl
-          : undefined;
-      const view = await facade.savePersonalProviderOverlay(input.providerId, {
-        ...personal,
-        access: {
-          type: "api-key",
-          apiKey: result.apiKey,
-          ...(apiKeyManagementUrl ? { apiKeyManagementUrl } : {}),
-        },
-      });
-      return { view, status: result.status };
+      try {
+        const provider = facade
+          .getView()
+          .providers.find((item) => item.providerId === input.providerId);
+        if (!provider) throw new Error(`未找到 Provider: ${input.providerId}`);
+        const personal = provider.personalConfig ?? {};
+        const existingAccess = personal.access;
+        const apiKeyManagementUrl =
+          existingAccess && "apiKeyManagementUrl" in existingAccess
+            ? existingAccess.apiKeyManagementUrl
+            : undefined;
+        const view = await facade.savePersonalProviderOverlay(input.providerId, {
+          ...personal,
+          access: {
+            type: "api-key",
+            apiKey: result.apiKey,
+            ...(apiKeyManagementUrl ? { apiKeyManagementUrl } : {}),
+          },
+        });
+        return { view, status: result.status };
+      } catch (error) {
+        // 凭据已写入但 Provider 保存失败时回滚凭据，避免“界面未登录、后台却存着令牌”。
+        await relayLogin.logout(input.providerId).catch(() => undefined);
+        throw error;
+      }
     },
     relayLogout: async (providerId) => {
       await ensureReady();
@@ -281,7 +287,7 @@ export function createProviderSettingsService(
       await ensureReady();
       if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
       const ids = await relayLogin.listModels(providerId);
-      let view = facade.getView();
+      const view = facade.getView();
       const provider = view.providers.find((item) => item.providerId === providerId);
       if (!provider) throw new Error(`未找到 Provider: ${providerId}`);
       const existing = new Set<string>([
@@ -289,20 +295,17 @@ export function createProviderSettingsService(
         ...(provider.personalConfig?.personalModelIds ?? []),
         ...provider.models.map((item) => item.modelId),
       ]);
-      const added: string[] = [];
-      for (const modelId of ids) {
-        if (existing.has(modelId)) continue;
-        view = await facade.addPersonalModel(
-          providerId,
+      const added = ids.filter((modelId) => !existing.has(modelId));
+      if (added.length === 0) return { view, models: ids, added };
+      const nextView = await facade.addPersonalModels(
+        providerId,
+        added.map((modelId) => ({
           modelId,
-          parseModelConfig({ enabled: true }),
-          undefined,
-          true,
-        );
-        existing.add(modelId);
-        added.push(modelId);
-      }
-      return { view, models: ids, added };
+          config: parseModelConfig({ enabled: true }),
+        })),
+        true,
+      );
+      return { view: nextView, models: ids, added };
     },
   };
 }

@@ -326,8 +326,26 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     membership?: ProviderModelMembership,
     useRecommendedConfig?: boolean,
   ): Promise<ProviderConfigLayerSnapshot> {
+    return this.addPersonalModels(
+      providerId,
+      [{ modelId, config }],
+      membership,
+      useRecommendedConfig,
+    );
+  }
+
+  /** 在一次 Personal Repository 事务中导入一组 Provider 模型，避免逐模型写盘和重复发布。 */
+  async addPersonalModels(
+    providerId: ProviderId,
+    entries: readonly { readonly modelId: ModelId; readonly config: ModelConfig }[],
+    membership?: ProviderModelMembership,
+    useRecommendedConfig?: boolean,
+  ): Promise<ProviderConfigLayerSnapshot> {
     const normalizedProviderId = normalizeId("providerId", providerId);
-    const normalizedModelId = normalizeId("modelId", modelId);
+    const normalizedEntries = [...new Map(
+      entries.map((entry) => [normalizeId("modelId", entry.modelId), entry.config] as const),
+    )];
+    if (normalizedEntries.length === 0) return this.#personalRepository.read();
     const zcodeBuiltin = await this.#zcodeBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, normalizedProviderId, current);
@@ -335,31 +353,37 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
       const builtinModelIds =
         membership?.inheritedModelIds ??
         resolveProviderBuiltinModelIds(zcodeBuiltin, current.providers, normalizedProviderId);
-      if (builtinModelIds.includes(normalizedModelId)) {
-        throw new Error(`Model 已存在: ${normalizedProviderId}/${normalizedModelId}`);
-      }
+      const builtinSet = new Set(builtinModelIds);
       const currentModelIds = provider.personalModelIds ?? [];
-      if (currentModelIds.includes(normalizedModelId)) {
-        throw new Error(`Model 已存在: ${normalizedProviderId}/${normalizedModelId}`);
+      const currentSet = new Set(currentModelIds);
+      const nextEntries = normalizedEntries.filter(
+        ([modelId]) => !builtinSet.has(modelId) && !currentSet.has(modelId),
+      );
+      if (nextEntries.length === 0) {
+        return {
+          providers: current.providers,
+          models: current.models,
+          providerOrder: current.providerOrder,
+        };
+      }
+      const nextModelIds = [...currentModelIds, ...nextEntries.map(([modelId]) => modelId)];
+      let models = current.models;
+      for (const [modelId, config] of nextEntries) {
+        models = models.setExact(
+          normalizedProviderId,
+          modelId,
+          config.overlay(new ModelConfig({ enabled: true })),
+          useRecommendedConfig,
+        );
       }
       return {
         providers: current.providers.set(
           normalizedProviderId,
-          provider.withPersonalModelIds([...currentModelIds, normalizedModelId]).withModelOrder(
-            // 添加不能重新按成员名单排序，否则会丢掉用户已经保存的顺序。
-            normalizeModelOrder(
-              builtinModelIds,
-              [...currentModelIds, normalizedModelId],
-              provider.modelOrder ?? [],
-            ),
+          provider.withPersonalModelIds(nextModelIds).withModelOrder(
+            normalizeModelOrder(builtinModelIds, nextModelIds, provider.modelOrder ?? []),
           ),
         ),
-        models: current.models.setExact(
-          normalizedProviderId,
-          normalizedModelId,
-          config.overlay(new ModelConfig({ enabled: true })),
-          useRecommendedConfig,
-        ),
+        models,
         providerOrder: current.providerOrder,
       };
     });

@@ -186,6 +186,7 @@ function MarkerDividerRow({
   icon,
   label,
   running = false,
+  action,
   onClick,
 }: {
   rowId: number;
@@ -196,6 +197,8 @@ function MarkerDividerRow({
   icon: ReactNode;
   label: ReactNode;
   running?: boolean;
+  /** 魔改：失败/中断压缩分隔线上的重试动作。 */
+  action?: ReactNode;
   /** 传入即整行可点（fork→跳父会话）；不传为静态分隔线。 */
   onClick?: () => void;
 }) {
@@ -212,6 +215,7 @@ function MarkerDividerRow({
         >
           {label}
         </span>
+        {action ? <span className="shrink-0">{action}</span> : null}
       </span>
       <div aria-hidden="true" className="h-px min-w-8 flex-1 bg-border/50" />
     </>
@@ -266,6 +270,7 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
   isOfficeMode = false,
   modelSelectionView = null,
   onNavigateToRow,
+  onRetryCompact,
 }: {
   row: TimelineMarkerRow;
   isOfficeMode?: boolean;
@@ -273,6 +278,8 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
   modelSelectionView?: ModelSelectionView | null;
   /** fork 跳父会话；只读页不传。 */
   onNavigateToRow?: (sessionId: string, rowId: number) => void;
+  /** 魔改：压缩失败/被中断后一键重试 /compact；只读页不传。 */
+  onRetryCompact?: () => void;
 }) {
   const { intl } = useZCodeIntl();
   const marker = row.marker;
@@ -386,6 +393,21 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
   if (!view) {
     return null;
   }
+  const retryCompactAction =
+    marker.type === "compact" &&
+    (marker.status === "failed" || marker.status === "cancelled") &&
+    onRetryCompact ? (
+      <button
+        type="button"
+        className="underline-offset-4 hover:text-[var(--color-foreground)] hover:underline"
+        onClick={(event) => {
+          event.stopPropagation();
+          onRetryCompact();
+        }}
+      >
+        {intl.formatMessage({ id: "chat.contextCompaction.retry" })}
+      </button>
+    ) : null;
   return (
     <MarkerDividerRow
       rowId={row.rowId}
@@ -404,6 +426,7 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
       icon={view.icon}
       label={view.label}
       running={view.running}
+      action={retryCompactAction}
       onClick={handleClick}
     />
   );

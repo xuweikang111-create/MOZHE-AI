@@ -1,9 +1,53 @@
 import { DEFAULT_ZCODE_MODEL_CONTEXT_BUDGET_STRATEGY as DEFAULT_BUDGET_STRATEGY } from "@zcode/shared";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { traceContextToLogContext } from "../deps.js";
 import type { AutoCompactPolicyConfig, Model, TraceContext } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 
 const DEFAULT_NORMAL_REQUEST_MAX_OUTPUT_TOKENS = 32_000;
+
+let modCompactCache: { at: number; config: Partial<AutoCompactPolicyConfig> } | null = null;
+
+/** 魔改：读取 ~/.zcode/v2/mod-settings.json 的 compact 段，允许用户提前触发自动压缩（如 bufferTokens）。 */
+function readModCompactConfig(): Partial<AutoCompactPolicyConfig> {
+  const now = Date.now();
+  if (modCompactCache && now - modCompactCache.at < 10_000) return modCompactCache.config;
+  let config: Partial<AutoCompactPolicyConfig> = {};
+  try {
+    const home = process.env.ZCODE_HOME?.trim();
+    const file = home
+      ? join(home, "v2", "mod-settings.json")
+      : join(homedir(), ".zcode", "v2", "mod-settings.json");
+    if (existsSync(file)) {
+      const parsed = JSON.parse(readFileSync(file, "utf-8")) as {
+        compact?: { bufferTokens?: unknown; maxConsecutiveFailures?: unknown };
+      };
+      const compact = parsed?.compact;
+      if (compact && typeof compact === "object") {
+        if (
+          typeof compact.bufferTokens === "number" &&
+          Number.isFinite(compact.bufferTokens) &&
+          compact.bufferTokens >= 0
+        ) {
+          config.bufferTokens = Math.floor(compact.bufferTokens);
+        }
+        if (
+          typeof compact.maxConsecutiveFailures === "number" &&
+          Number.isFinite(compact.maxConsecutiveFailures) &&
+          compact.maxConsecutiveFailures > 0
+        ) {
+          config.maxConsecutiveFailures = Math.floor(compact.maxConsecutiveFailures);
+        }
+      }
+    }
+  } catch {
+    config = {};
+  }
+  modCompactCache = { at: now, config };
+  return config;
+}
 
 export function resolveNormalRequestMaxOutputTokens(input: {
   modelMaxOutputTokens: number | undefined;
@@ -26,6 +70,7 @@ export function resolveAutoCompactPolicyConfig(
 ): AutoCompactPolicyConfig {
   return {
     contextWindow: model.properties.contextWindow,
+    ...readModCompactConfig(),
     ...runtime.config.compact,
     maxOutputTokens: resolveNormalRequestMaxOutputTokens({
       modelMaxOutputTokens: model.optionSpecs.maxOutputTokens.max,

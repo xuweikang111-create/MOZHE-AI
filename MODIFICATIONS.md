@@ -102,6 +102,17 @@
 - **卡顿优化**：低配置模式除关闭动画/硬件加速外，新增关闭 `backdrop-filter`、`box-shadow`、
   `text-shadow`；`ModUsageBar` 轮询降频（会话 2.5s→低配置 5s，用量 60s→低配置 120s）且页面隐藏时暂停轮询。
 
+## 7. 复查修复（bug / 安全 / 体验）
+
+- **不再自动创建无限额度令牌**：`newapiRelayLogin.resolveUsableToken` 找不到可用令牌时直接报错，提示用户到中转站控制台创建后使用「API Key 登录」。
+- **API Key 校验加强**：校验 `sk-` 格式（拒绝带 `*` 的掩码串）并要求 `/v1/models` 返回包含 `data` 数组的 JSON；`listModels` 同样校验响应格式。
+- **登录回滚**：`relayLogin` 保存 Provider overlay 失败时回滚已写入的凭据，避免“界面未登录、后台存令牌”。
+- **模型同步改为单事务**：新增 `ProviderConfigService.addPersonalModels` / `ProviderSettingsFacade.addPersonalModels`，`relaySyncModels` 一次写入全部新增模型，避免 100+ 模型逐个写盘与重复发布导致卡顿。
+- **对话用量改为完整统计**：`ModUsageBar` 的「对话」改用 `zcodeAgentService.getTaskTokenUsage`（`v4/conversation/usage` 全量 `totalTokens`），不再受 `SessionDebugSnapshot` 最近 200 轮限制；调试快照只用于速度与失败兜底。
+- **状态条位置调整**：从发送按钮右侧的窄控件组移出，改为 `ChatPromptEditor` 的 `footerContent`，渲染在输入框工具栏下方整行，避免被 `overflow-hidden` 挤压/截断。
+- **压缩中断可重试**：`ConversationTimelineMarkerDivider` 在压缩 `failed`/`cancelled` 时显示「重试」按钮，点击发送 `/compact`（由 `SessionPane` 通过 `onRetryCompact` 注入，分享只读页不显示）。
+- **自动压缩阈值可调**：`resolveAutoCompactPolicyConfig` 读取 `~/.zcode/v2/mod-settings.json` 的 `compact.bufferTokens` / `compact.maxConsecutiveFailures`（runtime 显式配置优先）。
+
 ## 构建环境注意（本机）
 
 - 仓库固定 Node 24.14.0，但本机 Node 24.14.0 的 `fs.cpSync` 会崩溃（exit 127），因此构建改用本机 Node v26.13.0（满足 `engines >=24`）。

@@ -67,6 +67,7 @@ export function ChatPromptEditor({
   attachmentAction,
   betweenCancelAndSubmitAction,
   submitControl,
+  footerContent,
   inputTestId,
   submitTestId,
   cancelTestId,
@@ -132,6 +133,8 @@ export function ChatPromptEditor({
   /** 行内编辑专用：固定插在取消与主提交之间的第二动作。 */
   betweenCancelAndSubmitAction?: ReactNode;
   submitControl?: ReactNode;
+  /** 魔改：输入框工具栏下方的附加状态区（用量/速度状态条）。 */
+  footerContent?: ReactNode;
   inputTestId?: string;
   submitTestId?: string;
   cancelTestId?: string;
@@ -503,6 +506,7 @@ export function ChatPromptEditor({
             )}
           </div>
         </div>
+        {footerContent ? <div className="basis-full">{footerContent}</div> : null}
       </div>
     </form>
   );

@@ -1,4 +1,5 @@
 import { ComposerStatusRow } from "@/v4/ConversationStatusPanel.js";
+import { ModUsageBar } from "@/chat-input-toolbar/ModUsageBar.js";
 import type { SessionLifecycleSnapshot } from "@zcode/shared";
 import {
   WorkspaceHookPendingIndicator,
@@ -3172,6 +3173,15 @@ function ConversationComposerImpl({
           // 仍由 MentionPlugin 保留兼容触发，但不在 + 菜单重复展示。
           showMentionButton
           topContent={topContentNode}
+          footerContent={
+            <ModUsageBar
+              workspacePath={workspacePath}
+              workspaceIdentity={workspaceIdentity}
+              sessionId={sessionId ?? null}
+              onSendCompressionCommand={onSendCompressionCommand}
+              compressionDisabled={disabled || runtimeBlocked}
+            />
+          }
           attachmentAction={runtimeBlocked ? undefined : attachmentAction}
           inputTestId={TID_V4_COMPOSER_INPUT}
           inputApiRef={inputApiRef}

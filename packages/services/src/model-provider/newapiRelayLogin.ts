@@ -206,33 +206,6 @@ export function createNewApiRelayLogin(deps: {
     return Array.isArray(data?.items) ? data.items : [];
   }
 
-  async function createToken(
-    serverUrl: string,
-    cookie: string,
-    userId: number,
-  ): Promise<NewApiTokenItem> {
-    const response = await fetchImpl(`${serverUrl}/api/token/`, {
-      method: "POST",
-      headers: {
-        Cookie: cookie,
-        "New-Api-User": String(userId),
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        name: "zcode-client",
-        remain_quota: -1,
-        unlimited_quota: true,
-        expired_time: -1,
-        model_limits_enabled: false,
-        model_limits: "",
-        allow_ips: "",
-        group: "",
-      }),
-    });
-    return parseEnvelope<NewApiTokenItem>(response, "创建中转站令牌");
-  }
-
   async function fetchTokenKey(
     serverUrl: string,
     cookie: string,
@@ -279,17 +252,9 @@ export function createNewApiRelayLogin(deps: {
       if (!key) key = await fetchTokenKey(serverUrl, cookie, userId, item.id);
       if (key) return { apiKey: key, tokenId: item.id };
     }
-    const created = await createToken(serverUrl, cookie, userId);
-    const after = await listTokens(serverUrl, cookie, userId);
-    const picked =
-      after.find((item) => item.id === created?.id) ??
-      after.find((item) => isUsableToken(item)) ??
-      (created && created.id ? created : undefined);
-    if (!picked) throw new Error("无法在中转站创建或找到可用的 API 令牌");
-    let key = tokenKeyOf(picked);
-    if (!key) key = await fetchTokenKey(serverUrl, cookie, userId, picked.id);
-    if (!key) throw new Error("未能从中转站获取 API 令牌密钥");
-    return { apiKey: key, tokenId: picked.id };
+    throw new Error(
+      "账号已登录，但没有可用的 API Key。请在中转站控制台手动创建令牌后，使用「API Key 登录」粘贴 sk- 令牌；客户端不会自动创建不限额令牌。",
+    );
   }
 
   return {
@@ -299,13 +264,24 @@ export function createNewApiRelayLogin(deps: {
       // 魔改：API Key 直登（中转站开启人机验证时的可靠方式）。校验 /v1/models。
       const pastedKey = input.apiKey?.trim();
       if (pastedKey) {
-        if (!/^sk-/u.test(pastedKey)) throw new Error("API Key 应以 sk- 开头");
+        if (!/^sk-[A-Za-z0-9_-]{8,}$/u.test(pastedKey) || pastedKey.includes("*")) {
+          throw new Error("API Key 格式不正确，请从站点控制台复制完整的 sk- 令牌");
+        }
         const verify = await fetchImpl(`${serverUrl}/v1/models`, {
           method: "GET",
           headers: { Authorization: `Bearer ${pastedKey}`, Accept: "application/json" },
         });
         if (!verify.ok) {
           throw new Error(`API Key 校验失败（HTTP ${verify.status}）`);
+        }
+        let verifyJson: { data?: unknown } | undefined;
+        try {
+          verifyJson = (await verify.json()) as { data?: unknown };
+        } catch {
+          throw new Error("API Key 校验失败：/v1/models 返回的不是有效 JSON");
+        }
+        if (!Array.isArray(verifyJson?.data)) {
+          throw new Error("API Key 校验失败：/v1/models 未返回模型列表");
         }
         const record: RelayCredentialRecord = {
           mode: "api-key",
@@ -413,7 +389,10 @@ export function createNewApiRelayLogin(deps: {
         throw new Error(`获取中转站模型失败（HTTP ${response.status}）`);
       }
       const json = (await response.json()) as { data?: Array<{ id?: string }> } | undefined;
-      const ids = (json?.data ?? [])
+      if (!Array.isArray(json?.data)) {
+        throw new Error("获取中转站模型失败：/v1/models 未返回模型列表");
+      }
+      const ids = json.data
         .map((item) => item?.id?.trim() ?? "")
         .filter((id): id is string => Boolean(id))
         // 过滤掉图片/视频/向量/重排等非对话模型，避免模型列表被无关项淹没。

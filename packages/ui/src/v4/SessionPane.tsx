@@ -3370,6 +3370,11 @@ export function SessionPane({
    * 工厂在**同一次渲染里**就会跑到，直接引会落进 TDZ。ref 在渲染中赋值，点击总在挂载之后。
    */
   const sendTextRef = useRef<typeof handleSendText | null>(null);
+  // 魔改：压缩分隔线「重试」按钮通过 ref 转接到下方的 /compact 发送口，避免 TDZ。
+  const sendCompressionRef = useRef<((command: string) => void) | null>(null);
+  const handleRetryCompact = useCallback(() => {
+    sendCompressionRef.current?.("/compact");
+  }, []);
   const handleSendWorkflowSaveRequest = useCallback(async (text: string) => {
     const send = sendTextRef.current;
     if (send === null) throw new Error("send path not mounted");
@@ -3396,6 +3401,7 @@ export function SessionPane({
       messageStreamShowReasoning,
       messageStreamShowTodos,
       onNavigateToRow: handleNavigateToRow,
+      onRetryCompact: handleRetryCompact,
       onOpenBrowserUrl,
       onOpenAutomationsMain,
       onOpenCodeViewer,
@@ -5550,6 +5556,7 @@ export function SessionPane({
     },
     [createSubmissionFromComposer, dispatchSlashCommand, sessionId],
   );
+  sendCompressionRef.current = handleSendCompressionCommand;
 
   // 误停排障需要区分按钮与 Esc；普通 info 在生产禁用，必须走生命周期日志。
   const handleStop = useCallback(

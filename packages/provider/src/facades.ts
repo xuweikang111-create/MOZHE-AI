@@ -72,6 +72,12 @@ export interface ProviderSettingsMutationTarget {
     membership?: ProviderModelMembership,
     useRecommendedConfig?: boolean,
   ): Promise<unknown>;
+  addPersonalModels(
+    providerId: ProviderId,
+    entries: readonly { readonly modelId: ModelId; readonly config: ModelConfig }[],
+    membership?: ProviderModelMembership,
+    useRecommendedConfig?: boolean,
+  ): Promise<unknown>;
   renamePersonalModel(
     providerId: ProviderId,
     currentModelId: ModelId,
@@ -361,11 +367,25 @@ export class ProviderSettingsFacade {
     config: ModelConfigObject,
     useRecommendedConfig?: boolean,
   ): Promise<ProviderSettingsView> {
-    return this.#mutateProvider(providerId, "add-model", (target) =>
-      target.addPersonalModel(
+    return this.addPersonalModels(
+      providerId,
+      [{ modelId, config }],
+      useRecommendedConfig,
+    );
+  }
+
+  addPersonalModels(
+    providerId: ProviderId,
+    entries: readonly { readonly modelId: ModelId; readonly config: ModelConfigObject }[],
+    useRecommendedConfig?: boolean,
+  ): Promise<ProviderSettingsView> {
+    return this.#mutateProvider(providerId, "add-models", (target) =>
+      target.addPersonalModels(
         providerId,
-        modelId,
-        parseModelConfig(config),
+        entries.map((entry) => ({
+          modelId: entry.modelId,
+          config: parseModelConfig(entry.config),
+        })),
         this.#modelMembership(providerId),
         useRecommendedConfig,
       ),

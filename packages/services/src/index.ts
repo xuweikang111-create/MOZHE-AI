@@ -9,6 +9,11 @@ export {
   type ProviderSettingsProviderView,
   type ProviderSettingsView,
 } from "./model-provider/providerFacadeServices.js";
+export type {
+  RelayAccountStatus,
+  RelayLoginInput,
+  RelayLoginResult,
+} from "./model-provider/newapiRelayLogin.js";
 export {
   createAccountRequestAuthService,
   type IAccountRequestAuthService,
