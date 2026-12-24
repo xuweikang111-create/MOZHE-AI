@@ -75,13 +75,32 @@
 - 瞬态错误分类、`Retry-After`、退避与预算逻辑沿用官方既有实现（`failure-*`、`retry-budget.ts`、`runner.ts`）。
 
 ## 5. 低配置模式
-
 - 新增 `packages/desktop/src/main/modSettings.ts`：读取 `~/.zcode/v2/mod-settings.json`，`resolveLowSpecMode()` 按
   环境变量 > 配置 > 物理内存 ≤ 8GB 自动判断。
 - `packages/desktop/src/main/desktopChromiumHardwareAccelerationBootstrap.ts`：低配置模式关闭 Chromium 硬件加速。
 - `packages/desktop/src/main/index.ts`：低配置模式设置 `ZCODE_MOD_LOW_SPEC=1`，传递给 Agent / preload 子进程。
 - `packages/desktop/src/preload/index.ts`：给 `<html>` 加 `data-zcode-low-spec="1"`。
 - `packages/ui/src/styles.css`：低配置模式关闭动画/过渡/平滑滚动。
+
+## 6. 模型按需获取 / 底部状态条 / 压缩 / 卡顿优化
+
+- **模型不再一次性预置**：`mozhe-relay-*` 模板的 `builtinModelIds` 清空为 `[]`。
+  登录后点击「获取模型」按钮，`IProviderSettingsService.relaySyncModels` 调用
+  `GET {base}/v1/models`（Bearer 令牌）拉取模型，过滤图片/视频/embedding/rerank 后通过
+  `addPersonalModel(..., useRecommendedConfig=true)` 逐个加入当前 Provider（已存在的跳过）。
+  上下文窗口/能力仍由 `providerSiteRules` 按 `baseUrl` 自动匹配。
+- **对话框下方状态条**：新增 `packages/ui/src/chat-input-toolbar/ModUsageBar.tsx`，渲染在
+  `V4ComposerToolbar`（发送键左侧）中，显示：
+  - 模型速度：最近一轮 `tokensPerSecond`（来自 `readSessionDebug`）
+  - 本月用量 / 今日用量：`getAppUsageSnapshot({range:"all"})` 的 heatmap 按本地日期聚合
+  - 对话用量：当前会话所有 round 的 `usage.totalTokens` 之和
+  - 单位统一为「亿」（`formatYiTokens`），并带「压缩」按钮（发送 `/compact`）
+- **自动压缩 / 手动压缩**：沿用官方 `core/src/compact/policy.ts` 的 `shouldAutoCompact`
+  （上下文接近上限 `effectiveContextWindow - 13K` 时自动触发，最多连续失败 3 次熔断）与
+  `compact.ts` 的 `autoCompactIfNeeded`；手动压缩通过上下文面板或状态条的「压缩」按钮发送 `/compact`。
+  中转站模型通过 `providerSiteRules` 获得正确 `contextWindow`，自动压缩阈值按该窗口计算。
+- **卡顿优化**：低配置模式除关闭动画/硬件加速外，新增关闭 `backdrop-filter`、`box-shadow`、
+  `text-shadow`；`ModUsageBar` 轮询降频（会话 2.5s→低配置 5s，用量 60s→低配置 120s）且页面隐藏时暂停轮询。
 
 ## 构建环境注意（本机）
 

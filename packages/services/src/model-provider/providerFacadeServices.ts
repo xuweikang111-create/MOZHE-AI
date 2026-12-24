@@ -1,6 +1,7 @@
 import type { Event } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
 import {
+  parseModelConfig,
   type ModelConfigObject,
   type ModelId,
   type ModelSelection,
@@ -85,6 +86,10 @@ export interface IProviderSettingsService {
   relayLogout(providerId: ProviderId): Promise<ProviderSettingsView>;
   /** 魔改：查询中转站账号登录态与额度。 */
   relayAccountStatus(providerId: ProviderId): Promise<RelayAccountStatus>;
+  /** 魔改：登录后按需从中转站 /v1/models 拉取模型并加入该 Provider。 */
+  relaySyncModels(
+    providerId: ProviderId,
+  ): Promise<{ view: ProviderSettingsView; models: string[]; added: string[] }>;
 }
 
 export const IProviderSettingsService = createServiceDescriptor<IProviderSettingsService>(
@@ -271,6 +276,33 @@ export function createProviderSettingsService(
       await ensureReady();
       if (!relayLogin) return { providerId, loggedIn: false };
       return relayLogin.status(providerId);
+    },
+    relaySyncModels: async (providerId) => {
+      await ensureReady();
+      if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
+      const ids = await relayLogin.listModels(providerId);
+      let view = facade.getView();
+      const provider = view.providers.find((item) => item.providerId === providerId);
+      if (!provider) throw new Error(`未找到 Provider: ${providerId}`);
+      const existing = new Set<string>([
+        ...(provider.effectiveBuiltinConfig?.builtinModelIds ?? []),
+        ...(provider.personalConfig?.personalModelIds ?? []),
+        ...provider.models.map((item) => item.modelId),
+      ]);
+      const added: string[] = [];
+      for (const modelId of ids) {
+        if (existing.has(modelId)) continue;
+        view = await facade.addPersonalModel(
+          providerId,
+          modelId,
+          parseModelConfig({ enabled: true }),
+          undefined,
+          true,
+        );
+        existing.add(modelId);
+        added.push(modelId);
+      }
+      return { view, models: ids, added };
     },
   };
 }

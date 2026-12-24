@@ -31,6 +31,8 @@ export function RelayLoginCard({
   const [apiKey, setApiKey] = useState("");
   const [status, setStatus] = useState<RelayAccountStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refreshStatus = useCallback(async () => {
@@ -93,10 +95,29 @@ export function RelayLoginCard({
       });
       setStatus(result.status);
       setApiKey("");
+      setSyncMessage(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleSyncModels = async () => {
+    if (!relayService?.relaySyncModels) return;
+    setSyncing(true);
+    setError(null);
+    setSyncMessage(null);
+    try {
+      const result = await relayService.relaySyncModels(providerId);
+      setSyncMessage(
+        `已从中转站获取 ${result.models.length} 个模型` +
+          (result.added.length > 0 ? `，新增 ${result.added.length} 个` : "，无新增模型"),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -122,6 +143,24 @@ export function RelayLoginCard({
           <div>剩余额度：{formatQuota(status?.quota)}</div>
           <div>已用额度：{formatQuota(status?.usedQuota)}</div>
           {status?.error ? <div className="text-destructive">刷新额度失败：{status.error}</div> : null}
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={syncing || busy}
+              onClick={() => void handleSyncModels()}
+            >
+              {syncing ? "获取模型中…" : "获取模型"}
+            </Button>
+            {syncMessage ? (
+              <span className="text-ui-sm text-muted-foreground">{syncMessage}</span>
+            ) : (
+              <span className="text-ui-sm text-muted-foreground">
+                按需从中转站拉取模型列表，不会一次性预置全部模型。
+              </span>
+            )}
+          </div>
         </div>
       ) : (
         <div className="space-y-2">

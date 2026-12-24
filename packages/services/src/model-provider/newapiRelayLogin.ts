@@ -61,6 +61,8 @@ export interface RelayLoginController {
   login(input: RelayLoginInput): Promise<RelayLoginResult>;
   logout(providerId: string): Promise<void>;
   status(providerId: string): Promise<RelayAccountStatus>;
+  /** 魔改：登录后按需拉取中转站模型列表（/v1/models），供「获取模型」按钮使用。 */
+  listModels(providerId: string): Promise<string[]>;
 }
 
 type FetchLike = typeof fetch;
@@ -398,6 +400,25 @@ export function createNewApiRelayLogin(deps: {
 
     async logout(providerId) {
       await credentials.delete(relayCredentialKey(providerId));
+    },
+
+    async listModels(providerId) {
+      const record = await readRecord(providerId);
+      if (!record) throw new Error("尚未登录中转站，请先登录账号");
+      const response = await fetchImpl(`${record.serverUrl}/v1/models`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${record.apiKey}`, Accept: "application/json" },
+      });
+      if (!response.ok) {
+        throw new Error(`获取中转站模型失败（HTTP ${response.status}）`);
+      }
+      const json = (await response.json()) as { data?: Array<{ id?: string }> } | undefined;
+      const ids = (json?.data ?? [])
+        .map((item) => item?.id?.trim() ?? "")
+        .filter((id): id is string => Boolean(id))
+        // 过滤掉图片/视频/向量/重排等非对话模型，避免模型列表被无关项淹没。
+        .filter((id) => !/(image|midjourney|seedance|rerank|embedding)/iu.test(id));
+      return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
     },
 
     async status(providerId) {
