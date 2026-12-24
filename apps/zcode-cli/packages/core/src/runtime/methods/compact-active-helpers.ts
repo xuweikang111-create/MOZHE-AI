@@ -69,9 +69,7 @@ function isCompactEmptyLengthFinish(result: RuntimeModelTextResult): boolean {
 }
 
 /**
- * 摘要成功但以输出上限结束时记 warn，摘要仍按原逻辑落库。
- * 修复原因：有正文的 length 曾被当作普通成功，未闭合的 <summary> 原样落库且没有任何日志，
- * 线上只能靠抓包发现。判定与 Output-limit Continue 相同（normalized length 或 raw max_tokens 等）。
+ * 到达输出上限时记录诊断，只有完整的摘要才允许替换历史。
  */
 export function warnCompactSummaryOutputLimit(
   runtime: AgentRuntimeInternal,
@@ -133,7 +131,11 @@ export function formatCompactSummaryOrThrow(
 
   const text = selectCompactSummaryText(result);
   // 带工具调用时，选出的块里没有摘要就不用它（例如调用工具前的开场白），按没有摘要失败。
-  const usable = compactToolCalls.length === 0 || hasCompactSummaryBlock(text);
+  const outputLimited = isOutputTokenLimitFinishReason(
+    result.finishReason,
+    readRawFinishReason(result.providerMetadata),
+  );
+  const usable = (compactToolCalls.length === 0 && !outputLimited) || hasCompactSummaryBlock(text);
   const summary = usable ? formatCompactSummary(text) : "";
   if (!summary) {
     throw createCoreError(CoreErrorType.ModelError, "Failed to generate compact summary", {

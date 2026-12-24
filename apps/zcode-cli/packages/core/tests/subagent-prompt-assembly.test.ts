@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createTestModelSelection } from "./test-model-selection.js";
 import {
@@ -247,7 +248,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems.map((content) => content.endsWith("\n"))).toEqual([false, false]);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
+    expect(systems[0]).toBe("You are MOZHE AI, a coding assistant.");
     expect(systems[1]).toMatch(/^\nYou are ZCode Explore/u);
     expect(systems[1]).toContain("READ-ONLY MODE");
     expect(systems[1]).toContain("\n\nNotes:");
@@ -363,7 +364,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached(childRequests[0]);
     const systems = systemContents(childRequests[0]);
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
+    expect(systems[0]).toBe("You are MOZHE AI, a coding assistant.");
     expect(systems[1]).toContain("You are an agent for ZCode CLI");
     expect(systems[1]).toContain("Complete the task fully—don't gold-plate");
     expect(systems[1]).toContain("the caller will relay this to the user");
@@ -472,7 +473,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(childRequests[0]);
       const systems = systemContents(childRequests[0]);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are ZCode, an interactive agent");
+      expect(systems[0]).toBe("You are MOZHE AI, a coding assistant.");
       expect(systems[1]).toMatch(
         /^\nYou are a focused code researcher\. Return concise findings\.\n\nMessages from the agent that launched you — .+\n\nNotes:/u,
       );
@@ -521,7 +522,7 @@ describe("subagent provider-visible prompt assembly", () => {
     expectSystemMessagesCached({ messages: result.systemMessages });
     const systems = systemContents({ messages: result.systemMessages });
     expect(systems).toHaveLength(2);
-    expect(systems[0]).toBe("You are ZCode, an interactive agent");
+    expect(systems[0]).toBe("You are MOZHE AI, a coding assistant.");
     expect(systems[1]).toMatch(/^\n\nMessages from the agent that launched you — .+\n\nNotes:/u);
     expect(systems[1]).not.toContain("<env>");
     // 主会话的 Finishing work 与 memory notes 两段不进子代理。
@@ -551,7 +552,7 @@ describe("subagent provider-visible prompt assembly", () => {
         workspaceRoot: "/repo",
       });
       const fileSystemPort = new MemoryFileSystem({
-        [`${memoryRoot}/MEMORY.md`]: "- [Review style](review-style.md) — keep reviews concise",
+        [join(memoryRoot, "MEMORY.md")]: "- [Review style](review-style.md) — keep reviews concise",
       });
       const parentRequests: any[] = [];
       const childRequests: any[] = [];
@@ -641,7 +642,7 @@ describe("subagent provider-visible prompt assembly", () => {
                       name: "Write",
                       input: {
                         content: "Keep reviews concise.",
-                        file_path: `${memoryRoot}/review-style.md`,
+                        file_path: join(memoryRoot, "review-style.md"),
                       },
                     },
                   ],
@@ -681,13 +682,13 @@ describe("subagent provider-visible prompt assembly", () => {
       expect(permissionRequests[0]).toMatchObject({
         input: {
           content: "Keep reviews concise.",
-          file_path: `${memoryRoot}/review-style.md`,
+          file_path: join(memoryRoot, "review-style.md"),
         },
         mode: "build",
         toolName: "Write",
       });
       expect(fileSystemPort.createdDirectories).toContain(memoryRoot);
-      expect(fileSystemPort.files[`${memoryRoot}/review-style.md`]).toBe("Keep reviews concise.");
+      expect(fileSystemPort.files[join(memoryRoot, "review-style.md")]).toBe("Keep reviews concise.");
       expect(
         parentRequests[0].messages
           .map((message: any) => modelMessageContentToText(message.content))
@@ -746,7 +747,7 @@ describe("subagent provider-visible prompt assembly", () => {
       expectSystemMessagesCached(request);
       const systems = systemContents(request);
       expect(systems).toHaveLength(2);
-      expect(systems[0]).toBe("You are ZCode, an interactive agent");
+      expect(systems[0]).toBe("You are MOZHE AI, a coding assistant.");
       expect(systems[1]).toMatch(
         /^\nYou are a focused child agent\. Keep the result concise\.\n\nMessages from the agent that launched you — .+\n\nNotes:/u,
       );

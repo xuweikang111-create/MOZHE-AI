@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { RelayAccountStatus, RelayPreferences } from "@zcode/services";
+import type { RelayAccountStatus } from "@zcode/services";
 import type { ModelConnectivityResult } from "@zcode/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -10,8 +10,6 @@ import { relayFamily, relayPage, saveRelayLabel, useRelayLabels } from "./relayM
 
 const site = "https://api.mozhe.world";
 const selectClass = "h-8 max-w-full rounded-lg border border-border bg-card px-2 text-ui-sm";
-const protocols = ["auto", "anthropic-messages", "openai-chat-completions"] as const;
-const protocolNames = ["自动选择", "Anthropic Messages", "OpenAI Chat"];
 const amount = (value?: number, symbol = "¥") =>
   value != null && Number.isFinite(value) ? `${symbol} ${value.toFixed(2)}` : "暂不可用";
 
@@ -31,7 +29,6 @@ export function RelayLoginCard({ providerId, models, onTest }: Props) {
   const [apiKey, setApiKey] = useState("");
   const [tokenId, setTokenId] = useState<number>();
   const [status, setStatus] = useState<RelayAccountStatus>();
-  const [prefs, setPrefs] = useState<RelayPreferences>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -68,14 +65,6 @@ export function RelayLoginCard({ providerId, models, onTest }: Props) {
   };
   useEffect(() => {
     let active = true;
-    void service
-      .relayPreferences(providerId)
-      .then((p) => {
-        if (active) setPrefs(p);
-      })
-      .catch(() => {
-        if (active) setError("无法读取扩展设置，请检查 mod-settings.json");
-      });
     void service
       .relayAccountStatus(providerId)
       .then((s) => {
@@ -486,148 +475,6 @@ export function RelayLoginCard({ providerId, models, onTest }: Props) {
             </Button>
           </div>
         </>
-      )}
-      {prefs && (
-        <details className="border-t border-border pt-3">
-          <summary className="cursor-pointer font-medium">高级设置 · 协议、压缩与性能</summary>
-          <div className="mt-3 grid gap-3 text-ui-sm">
-            <label>
-              当前分组协议　
-              <select
-                className={selectClass}
-                value={prefs.protocol}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, protocol: e.target.value as RelayPreferences["protocol"] })
-                }
-              >
-                {protocols.map((p, i) => (
-                  <option key={p} value={p}>
-                    {protocolNames[i]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              分组压缩模型　
-              <select
-                className={selectClass}
-                value={prefs.summaryModel}
-                onChange={(e) => setPrefs({ ...prefs, summaryModel: e.target.value })}
-              >
-                <option value="">跟随当前模型</option>
-                {models
-                  .filter((m) => m.config.enabled !== false)
-                  .map((m) => (
-                    <option key={m.modelId}>{m.modelId}</option>
-                  ))}
-              </select>
-            </label>
-            <strong>全局设置</strong>
-            <label>
-              <input
-                type="checkbox"
-                checked={prefs.enabled}
-                onChange={(e) => setPrefs({ ...prefs, enabled: e.target.checked })}
-              />{" "}
-              自动压缩
-            </label>
-            <label>
-              提前压缩上限　
-              <select
-                className={selectClass}
-                value={prefs.percent}
-                onChange={(e) => setPrefs({ ...prefs, percent: Number(e.target.value) })}
-              >
-                {[70, 80, 85, 90].map((v) => (
-                  <option key={v} value={v}>
-                    {v}%{v === 85 ? " · 智能推荐" : ""}
-                  </option>
-                ))}
-              </select>
-              　始终为输出预留空间
-            </label>
-            {(["attempts", "retries", "timeout"] as const).map((k, i) => (
-              <label key={k}>
-                {["自动压缩总尝试次数", "网络重试次数（0 为关闭）", "流式空闲超时（秒）"][i]}　
-                <select
-                  className={selectClass}
-                  value={prefs[k]}
-                  onChange={(e) => setPrefs({ ...prefs, [k]: Number(e.target.value) })}
-                >
-                  {[
-                    [1, 2, 3, 4, 5],
-                    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-                    [15, 30, 60, 90, 120, 180, 300],
-                  ][i]?.map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <label>
-              性能模式　
-              <select
-                className={selectClass}
-                value={prefs.mode}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, mode: e.target.value as RelayPreferences["mode"] })
-                }
-              >
-                {["auto", "smooth", "low", "minimal"].map((v, i) => (
-                  <option key={v} value={v}>
-                    {["自动", "流畅", "低内存", "极简"][i]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              GPU 加速　
-              <select
-                className={selectClass}
-                value={prefs.gpu}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, gpu: e.target.value as RelayPreferences["gpu"] })
-                }
-              >
-                <option value="auto">自动</option>
-                <option value="on">开启</option>
-                <option value="off">关闭</option>
-              </select>
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={prefs.reduceMotion}
-                onChange={(e) => setPrefs({ ...prefs, reduceMotion: e.target.checked })}
-              />{" "}
-              减少动画
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={prefs.pauseHidden}
-                onChange={(e) => setPrefs({ ...prefs, pauseHidden: e.target.checked })}
-              />{" "}
-              暂停不可见对话的状态刷新（不停止任务）
-            </label>
-            <Button
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  setPrefs(
-                    await service.relayPreferences(providerId, {
-                      ...prefs,
-                      protocols: (await service.relayPreferences(providerId)).protocols,
-                    }),
-                  );
-                  setMessage("设置已保存，重启客户端后全部生效");
-                })
-              }
-            >
-              保存设置
-            </Button>
-          </div>
-        </details>
       )}
       {busy && <p role="status">处理中…</p>}
       {error && (

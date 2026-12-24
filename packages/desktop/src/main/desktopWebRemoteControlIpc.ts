@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain } from "electron";
+import { BrowserWindow, dialog, ipcMain } from "electron";
 import type { WebContents } from "electron";
 import {
   buildWebRemoteControlStartResultTelemetry,
@@ -68,8 +68,19 @@ async function runStartOperation(input: {
     if (!win) {
       throw new Error(input.missingWindowMessage);
     }
-    // 交互边界：远控面板已有显式用户操作，main 只校验窗口并绑定目标，
-    // 不再叠加原生确认弹窗，避免一次操作出现两层确认。
+    const { response: choice } = await dialog.showMessageBox(win, {
+      type: "question",
+      title: "开启远程工作",
+      message: "允许本次通过官方远程服务连接这台电脑？",
+      detail: `配对后可以操作工作区和终端。重启客户端后需重新授权。\n工作区：${input.context.workspacePath}`,
+      buttons: ["取消", "本次允许"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+    if (choice !== 1 || win.isDestroyed() || input.sender.isDestroyed()) {
+      throw new Error("已取消远程工作");
+    }
     const response = await input.operation(win.id);
     reportRemoteUsageEventSafely(
       input.reportRemoteUsageEvent,
@@ -116,6 +127,7 @@ export function registerWebRemoteControlIpcHandlers(
         sender: event.sender,
         missingWindowMessage: "未找到当前窗口，无法开启 Web 远程控制",
         operation: (windowId) => {
+          if (event.senderFrame !== event.sender.mainFrame) throw new Error("仅主页面可开启远程工作");
           const manager = dependencies.webRemoteControlManager;
           const authorization = manager.authorizeStart(windowId, context);
           return manager.startAuthorized(windowId, context, authorization);

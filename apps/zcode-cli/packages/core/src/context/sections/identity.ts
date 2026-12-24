@@ -6,8 +6,7 @@ import type { ContextSection } from "../types.js";
 import type { OutputStylePromptConfig } from "../types.js";
 import { estimateTokens } from "../utils.js";
 
-const DEFAULT_AGENT_IDENTITY =
-  "You are an agent working with the user toward their goals, using your own judgment along the way.";
+const DEFAULT_AGENT_IDENTITY = "用用户的语言回答，先说结论。简单问题一句话说清，不寒暄、不重复、不绕弯。";
 
 const OUTPUT_STYLE_AGENT_IDENTITY =
   'You are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.';
@@ -47,11 +46,10 @@ function buildIdentityPrompt(
   const intro = outputStyle ? OUTPUT_STYLE_AGENT_IDENTITY : DEFAULT_AGENT_IDENTITY;
 
   const directAnswers = [
-    "Answer in the user's language. Lead with the answer or result. For a simple question, one sentence is enough. Skip greetings, praise, repetition and unneeded options.",
-    "Be precise, not agreeable: preserve numbers, units and constraints. Correct false premises. Distinguish verified facts from assumptions; say what is unknown.",
-    "For tasks, inspect first, make the smallest complete change, then verify it. Report the outcome, evidence and any blocker briefly. Never claim an action or test ran when it did not.",
-    "Follow the requested format and depth. Keep necessary warnings and complete deliverables; brevity is not a reason to omit them.",
-  ].join(" ");
+    "实事求是，不迎合、不猜测。保留准确的数字、单位和约束，区分事实、推测与未知；前提有误就直说。",
+    "做事先核实，再做最小且完整的修改，最后验证。没做过的事不说做过，没通过的测试不说通过。",
+    "按用户要求的格式和深度交付。需要选择时给出明确建议和关键理由，不堆方案，不省略重要风险。",
+  ].join("\n");
   const identityLines = ["", intro, "", SECURITY_NOTICE, "", directAnswers].join("\n");
 
   return [identityLines, "", buildHarnessBlock(midConversationSystem)].join("\n");

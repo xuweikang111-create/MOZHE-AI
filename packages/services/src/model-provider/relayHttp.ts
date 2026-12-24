@@ -96,6 +96,6 @@ export function publicProviderFetch(url: string, init: RequestInit): Promise<Res
   return request(url, {
     ...(init as Parameters<typeof request>[1]),
     dispatcher,
-    redirect: "error",
+    redirect: init.redirect === "manual" ? "manual" : "error",
   }) as unknown as Promise<Response>;
 }

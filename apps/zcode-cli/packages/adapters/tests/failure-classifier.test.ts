@@ -277,6 +277,28 @@ describe("classifyModelFailure local provider configuration errors", () => {
     });
   });
 
+  it.each(["EPIPE", "ENETDOWN", "ENETRESET", "ECONNABORTED"])("retries transient transport error %s", (code) => {
+    expect(classifyModelFailure(Object.assign(new Error("offline"), { code }))).toMatchObject({
+      reason: "network_error", retryable: true,
+    });
+  });
+
+  it("distinguishes SDK-wrapped timeouts from explicit stops and bare aborts", () => {
+    const cause = Object.assign(new Error("timeout"), { code: "UND_ERR_BODY_TIMEOUT" });
+    const wrapped = Object.assign(new Error("aborted", { cause }), { name: "AbortError", code: "ABORT_ERR" });
+    const controller = new AbortController();
+    expect(classifyModelFailure(wrapped, controller.signal)).toMatchObject({
+      code: "model_request_timeout", retryable: true,
+    });
+    expect(classifyModelFailure(new DOMException("stop", "AbortError"))).toMatchObject({
+      code: "model_request_cancelled", retryable: false,
+    });
+    controller.abort();
+    expect(classifyModelFailure(wrapped, controller.signal)).toMatchObject({
+      code: "model_request_cancelled", retryable: false,
+    });
+  });
+
   it("lets a user abort win over a local configuration error", () => {
     const controller = new AbortController();
     controller.abort();

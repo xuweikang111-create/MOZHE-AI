@@ -98,9 +98,9 @@ export class AiSdkModelAdapter {
   private readonly env: EnvRecord;
   private readonly debugDir?: string;
   private readonly logger?: Logger;
-  private readonly retry: ResolvedAiSdkModelRetryOptions;
+  private readonly retry?: AiSdkModelRetryOptions;
   private statusSink?: ModelStatusSink;
-  private readonly streamIdleTimeoutMs: number;
+  private readonly streamIdleTimeoutMs?: number;
   private modelIoFullRetentionEnabled: boolean;
 
   constructor(options: AiSdkModelAdapterOptions) {
@@ -126,9 +126,12 @@ export class AiSdkModelAdapter {
     this.env = options.env ?? process.env;
     this.debugDir = options.debugDir;
     this.logger = options.logger;
-    this.retry = resolveAiSdkModelRetryOptions(options.retry, this.env);
+    this.retry = options.retry;
     this.statusSink = options.statusSink;
-    this.streamIdleTimeoutMs = options.streamIdleTimeoutMs ?? streamTimeout(this.env.ZCODE_HOME) ?? DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS;
+    // 启动层始终传入 CLI 默认值；不能让它遮住桌面端的全局设置。
+    this.streamIdleTimeoutMs = options.streamIdleTimeoutMs === DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS
+      ? undefined
+      : options.streamIdleTimeoutMs;
     this.modelIoFullRetentionEnabled = options.modelIoFullRetentionEnabled ?? false;
   }
 
@@ -334,24 +337,58 @@ export class AiSdkModelAdapter {
     });
   }
 
-  private generateTextWithResolved(
+  private requestRetryOptions(request: AiSdkModelTextRequest): ResolvedAiSdkModelRetryOptions {
+    const retry = resolveRetryOptionsForBudget(
+      resolveAiSdkModelRetryOptions(this.retry, this.env),
+      request.modelRetryBudget,
+    );
+    // 摘要还存在外层内容重试。一次传输最多再试一次，尊重零重试和单次请求。
+    if (request.modelCall?.operation !== "context_compaction") return retry;
+    const limit = request.modelCall.callCause === "fallback_replacement" ? 1 : 2;
+    return { ...retry, maxAttempts: Math.min(retry.maxAttempts, limit) };
+  }
+
+  private requestIdleTimeoutMs(): number {
+    return this.streamIdleTimeoutMs ?? streamTimeout(this.env.ZCODE_HOME) ?? 90_000;
+  }
+
+  private async generateTextWithResolved(
     request: AiSdkModelTextRequest,
     resolved: ResolvedAiSdkModel,
     resolveModel: () => ResolvedAiSdkModel,
   ): Promise<ModelTextResult> {
     const projectedRequest = this.projectLogicalRequest(request, resolved);
-    return runGenerateText({
+    const generate = (abortSignal?: AbortSignal) => runGenerateText({
       debugDir: this.debugDir,
       env: this.env,
       logger: this.logger,
-      request: projectedRequest,
+      request: { ...projectedRequest, abortSignal },
       resolveModel,
       resolved,
-      retry: resolveRetryOptionsForBudget(this.retry, projectedRequest.modelRetryBudget),
+      retry: this.requestRetryOptions(projectedRequest),
       runtime: this.runtime,
       statusSink: this.statusSink,
       modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
     });
+    const { modelCall, abortSignal } = projectedRequest;
+    if (modelCall?.operation !== "context_compaction" || modelCall.callCause !== "fallback_replacement") {
+      return generate(abortSignal);
+    }
+    // HTTP 回退没有流事件，按一次完整响应计时。用户停止与内部超时不能混为一谈。
+    const timeoutMs = this.requestIdleTimeoutMs();
+    if (timeoutMs <= 0) return generate(abortSignal);
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), timeoutMs);
+    try {
+      return await generate(abortSignal ? AbortSignal.any([abortSignal, timeout.signal]) : timeout.signal);
+    } catch (error) {
+      if (!timeout.signal.aborted || abortSignal?.aborted) throw error;
+      throw new ModelProtocolError(ModelErrorCode.ModelRequestTimeout, "Compact summary timed out.", {
+        reason: "timeout", retryable: false, timeoutMs,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async *streamTextWithResolved(
@@ -360,20 +397,41 @@ export class AiSdkModelAdapter {
     resolveModel: () => ResolvedAiSdkModel,
   ): AsyncGenerator<ModelStreamEvent> {
     const projectedRequest = this.projectLogicalRequest(request, resolved);
-    yield* runStreamText({
+    const streamIdleTimeoutMs = this.requestIdleTimeoutMs();
+    const stream = (request: AiSdkModelTextRequest) => runStreamText({
       debugDir: this.debugDir,
       env: this.env,
       logger: this.logger,
-      request: projectedRequest,
+      request,
       resolveModel,
       resolved,
-      // single-attempt 预算（带 selectionFallback 的执行作用域句柄）把 maxAttempts 收敛为 1。
-      retry: resolveRetryOptionsForBudget(this.retry, projectedRequest.modelRetryBudget),
+      retry: this.requestRetryOptions(request),
       runtime: this.runtime,
       statusSink: this.statusSink,
-      streamIdleTimeoutMs: this.streamIdleTimeoutMs,
+      streamIdleTimeoutMs,
       modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
     });
+    if (projectedRequest.modelCall?.operation !== "context_compaction" || streamIdleTimeoutMs <= 0) {
+      yield* stream(projectedRequest);
+      return;
+    }
+
+    // 连续推理或空事件会不断重置 idle 计时，给整次摘要流（含重试）再加一个总期限。
+    const timeoutMs = Math.max(60_000, streamIdleTimeoutMs * 2);
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(), timeoutMs);
+    const caller = projectedRequest.abortSignal;
+    const abortSignal = caller ? AbortSignal.any([caller, deadline.signal]) : deadline.signal;
+    try {
+      yield* stream({ ...projectedRequest, abortSignal });
+    } catch (error) {
+      if (!deadline.signal.aborted || caller?.aborted) throw error;
+      throw new ModelProtocolError(ModelErrorCode.ModelRequestTimeout, "Compact stream timed out.", {
+        reason: "timeout", retryable: false, timeoutMs,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** 逻辑请求入口：每次逻辑请求只投影一次，adapter 内的物理重试复用这份结果。 */
@@ -381,7 +439,11 @@ export class AiSdkModelAdapter {
     request: AiSdkModelTextRequest,
     resolved: ResolvedAiSdkModel,
   ): AiSdkModelTextRequest {
-    return projectRequestHistory(toWellFormedModelRequest(request, this.logger), resolved);
+    const projected = projectRequestHistory(toWellFormedModelRequest(request, this.logger), resolved);
+    // 工作流可为普通请求配置无限重试，但摘要请求必须服从本次有限预算。
+    return projected.modelCall?.operation === "context_compaction" && projected.modelRetryBudget === "unbounded"
+      ? { ...projected, modelRetryBudget: "default" }
+      : projected;
   }
 }
 

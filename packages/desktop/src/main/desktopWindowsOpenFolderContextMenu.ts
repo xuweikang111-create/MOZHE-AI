@@ -84,7 +84,8 @@ export async function installWindowsOpenFolderContextMenu(options: {
   locale: Locale;
   logger: Logger;
 }): Promise<void> {
-  if (options.platform !== "win32") {
+  // 临时 E2E 实例不能把资源管理器的右键菜单改到测试目录。
+  if (options.platform !== "win32" || process.env.ZCODE_E2E_RUN_ID?.trim()) {
     return;
   }
 

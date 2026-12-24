@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import {
   PATCH_MARKER,
   patchNsisInstallUtilSource,
+  patchUpgradeTemplate,
   patchNsisInstallSectionFile,
   patchNsisInstallSectionSource,
   restoreNsisInstallSectionFileSync,
@@ -95,6 +96,32 @@ describe("NSIS installSection template patch", () => {
     expect(patchNsisInstallSectionSource(patched)).toBe(patched);
   });
 
+  it("keeps both scopes and the directory page aligned and stops on failed copies", async () => {
+    const require = createRequire(import.meta.url);
+    const dir = join(dirname(require.resolve("app-builder-lib/package.json")), "templates/nsis");
+    for (const name of ["multiUser.nsh", "assistedInstaller.nsh", "include/extractAppPackage.nsh"]) {
+      const source = await readFile(join(dir, name), "utf8");
+      const patched = patchUpgradeTemplate(name, source);
+      expect(patchUpgradeTemplate(name, patched)).toBe(patched);
+      if (name.startsWith("include")) {
+        expect(patched).toContain("/SD IDCANCEL IDCANCEL AbortExtract7za");
+        expect(patched).toContain("SetErrorLevel 2");
+        expect(patched.match(/Nsis7z::Extract/g)).toHaveLength(1);
+      } else {
+        expect(patched).toContain("ZCodeResolveInstallFolder HKCU");
+        expect(patched).toContain("ZCodeResolveInstallFolder HKLM");
+        if (name === "assistedInstaller.nsh") {
+          expect(patched.indexOf("!insertmacro ZCodeKeepExistingFolder")).toBeGreaterThan(0);
+          expect(patched.indexOf("!insertmacro ZCodeKeepExistingFolder")).toBeLessThan(patched.indexOf("${StrContains}"));
+        }
+      }
+    }
+    const text = patchNsisInstallSectionSource(createInstallSectionFixture("\n"));
+    const branch = text.split("!ifmacrodef ZCodePrepareInstallTarget")[1]!;
+    expect(branch.split("!else")[0]).toContain("!insertmacro ZCodePrepareInstallTarget");
+    expect(branch.split("!else")[0]).not.toContain("uninstallOldVersion");
+    expect(branch.split("!else")[1]).toMatch(/uninstallOldVersion SHELL_CONTEXT[\s\S]*uninstallOldVersion HKEY_CURRENT_USER[\s\S]*!endif\n!endif/);
+  });
   it("模板结构变化时应立即失败，而不是静默生成缺少诊断的安装器", () => {
     expect(() => patchNsisInstallSectionSource("InitPluginsDir\n")).toThrow(
       "electron-builder installSection.nsh 缺少预期锚点",
@@ -113,6 +140,10 @@ describe("NSIS old uninstaller cleanup protection", () => {
       "utf8",
     );
     const patched = patchNsisInstallUtilSource(source);
+    expect(patched).toContain("!ifmacrondef ZCodePrepareInstallTarget\nFunction GetInQuotes");
+    expect(patched).toContain("!endif\nVar /GLOBAL isTryToKeepShortcuts");
+    expect(patched).toContain("!ifmacrondef ZCodePrepareInstallTarget\nFunction handleUninstallResult");
+    expect(patched).toContain("Call uninstallOldVersion\n!macroend\n!endif");
     expect(patched.indexOf("!insertmacro customOldUninstallPrepare")).toBeLessThan(
       patched.indexOf("UninstallLoop:"),
     );

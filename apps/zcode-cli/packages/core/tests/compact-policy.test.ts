@@ -77,6 +77,44 @@ describe("auto compact policy", () => {
     });
   });
 
+  it.each([
+    [128_000, 21_000, 94_000],
+    [200_000, 21_000, 166_000],
+    [256_000, 21_000, 217_600],
+    [262_144, 21_000, 222_822],
+    [512_000, 40_960, 435_200],
+    [524_288, 41_943, 445_644],
+    [1_000_000, 80_000, 850_000],
+    [1_048_576, 83_886, 891_289],
+  ])("checks both sides of the 85 percent boundary at %i", (contextWindow, reserve, threshold) => {
+    const config = { contextWindow, maxOutputTokens: 128_000, earlyPercent: 85 };
+    expect(getAutoCompactOutputReserveTokens(config)).toBe(reserve);
+    expect(getAutoCompactThreshold(config)).toBe(threshold);
+    for (const tokenCount of [threshold - 1, threshold, threshold + 1, contextWindow]) {
+      const decision = shouldAutoCompact({
+        config,
+        messages: ENOUGH_MESSAGES,
+        tokenOverride: { source: "provider_usage", tokenCount },
+      });
+      expect(decision.shouldCompact).toBe(tokenCount >= threshold);
+    }
+  });
+
+  it.each([8_192, 16_384, 32_768, 65_536])("leaves usable input space for a %i token model", (contextWindow) => {
+    const config = { contextWindow, maxOutputTokens: 32_000, earlyPercent: 85 };
+    const threshold = getAutoCompactThreshold(config);
+    expect(threshold).toBeGreaterThan(contextWindow / 2);
+    expect(threshold + getAutoCompactOutputReserveTokens(config)).toBeLessThan(contextWindow);
+    for (const tokenCount of [threshold - 1, threshold]) {
+      const decision = shouldAutoCompact({
+        config,
+        messages: ENOUGH_MESSAGES,
+        tokenOverride: { source: "provider_usage", tokenCount },
+      });
+      expect(decision.shouldCompact).toBe(tokenCount === threshold);
+    }
+  });
+
   it("uses explicit output token reserve when it is below the compact cap", () => {
     const config = {
       contextWindow: 200_000,

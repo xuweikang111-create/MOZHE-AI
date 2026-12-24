@@ -292,8 +292,13 @@ export function createProviderSettingsService(
     relayPreferences: async (providerId, patch) => {
       await ensureReady();
       const provider = facade.getView().providers.find(p => p.providerId === providerId);
-      if (!relayLogin || !provider?.templateId?.startsWith("mozhe-relay")) throw new Error("请选择中转站分组");
-      return relayLogin.preferences(providerId, patch);
+      const relay = provider?.templateId?.startsWith("mozhe-relay");
+      if (!relayLogin || !provider || (!relay && provider.effectiveConfig?.access?.type !== "api-key")) throw new Error("请选择 API 供应商");
+      if (patch?.summaryModel && !provider.models.some(m => m.modelId === patch.summaryModel && m.enabled)) {
+        throw new Error("压缩模型必须是此供应商已启用的模型");
+      }
+      if (relay || !patch) return relayLogin.preferences(providerId, patch);
+      return relayLogin.preferences(providerId, { summaryModel: patch.summaryModel });
     },
     discoverProviderModels: async (providerId, baseUrl, type) => {
       await ensureReady();

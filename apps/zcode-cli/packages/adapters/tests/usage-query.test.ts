@@ -349,6 +349,7 @@ describe("queryTaskUsage", () => {
       expect(result).toMatchObject({
         sessionID,
         totalTokens: 53,
+        requestTotalTokens: 53,
         inputTokens: 43,
         outputTokens: 10,
         reasoningTokens: 5,
@@ -361,6 +362,37 @@ describe("queryTaskUsage", () => {
           subagent: 8,
         },
       });
+    } finally {
+      store.close();
+      await rm(tempRoot, { force: true, recursive: true });
+    }
+  });
+
+  it("keeps 111 million request tokens separate from the 11.1 million task budget", async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), "zcode-task-usage-total-"));
+    const store = await createSqliteSessionStore({ dbPath: join(tempRoot, "session.sqlite") });
+    const sessionID = createSessionId("task-request-total");
+    const now = Date.now();
+    try {
+      await store.createSession({
+        id: sessionID, projectID: createProjectId("project-total"), slug: String(sessionID),
+        directory: tempRoot, title: String(sessionID), version: "0.1.0",
+      });
+      for (let i = 0; i <= 200; i++) {
+        await store.recordModelUsage({
+          id: `request-${i}`, logicalRequestId: `request-${i}`, sessionID,
+          turnID: createTurnId(`turn-${i}`), querySource: "main_turn", providerId: "p",
+          modelId: "model-a", status: "completed", startedAt: now + i,
+          inputTokens: 499_500, cacheReadInputTokens: 450_000,
+          outputTokens: i === 0 ? 500 : 53_000, reasoningTokens: 300,
+        });
+      }
+      const usage = await store.queryTaskUsage({ sessionID });
+      expect(usage).toMatchObject({
+        modelRequestCount: 201, totalTokens: 11_100_000, requestTotalTokens: 111_000_000,
+      });
+      const app = await store.queryAppUsage({ since: now - 1, until: now + 201, tzOffsetMs: 0 });
+      expect(usage.requestTotalTokens).toBe(app.totals.totalTokens);
     } finally {
       store.close();
       await rm(tempRoot, { force: true, recursive: true });
@@ -462,6 +494,7 @@ describe("queryTaskUsage", () => {
         // main: 100+10, then (130-100)+20; compact counts full 200+30;
         // after compaction input drops to 80 so only output 5 counts, then (95-80)+7.
         totalTokens: 417,
+        requestTotalTokens: 110 + 150 + 230 + 85 + 102,
         inputTokens: 345,
         outputTokens: 72,
         modelRequestCount: 5,

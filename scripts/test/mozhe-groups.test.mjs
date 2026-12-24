@@ -10,6 +10,7 @@ const service = (name) =>
 const { createNewApiRelayLogin, normalizeRelayServerUrl } = await service("newapiRelayLogin");
 const { createProviderSettingsService } = await service("providerFacadeServices");
 const { publicRelayAddress } = await service("relayHttp");
+const { globalRuntimeSettings } = await service("relayPreferences");
 const { relayPage } = await tsImport(
   "../../packages/ui/src/settings/model-provider-section/relayModelLabels.ts",
   import.meta.url,
@@ -108,12 +109,14 @@ test("group login requires an explicit choice; preview is read-only and add is s
   assert.equal(second.balance, undefined);
   assert.deepEqual(await api.relayListModels("second"), ["claude-only"]);
   await api.relayPreferences("first", {
-    mode: "minimal",
-    timeout: 120,
-    percent: 80,
     protocol: "anthropic-messages",
+    percent: 70,
   });
+  assert.equal((globalRuntimeSettings()).settings.percent, 85);
+  globalRuntimeSettings({ mode: "minimal", timeout: 120, percent: 80 });
+  await api.relayPreferences("second", { percent: 90, timeout: 30 });
   assert.equal((await api.relayPreferences("first")).percent, 80);
+  assert.equal((await api.relayPreferences("second")).mode, "minimal");
   assert.equal(relayWire(serverUrl + "/v1", "first", "gpt-5", home), "anthropic-messages");
   assert.equal(relayWire(serverUrl + "/v1", "second", "gpt-5", home), "openai-chat-completions");
   assert.equal(

@@ -66,6 +66,7 @@ import {
   type SettingsModelProviderTarget,
   type SettingsWorktreesTarget,
 } from "@/lib/settingsNavigation.js";
+import { GlobalRuntimeSettings } from "@/settings/GlobalRuntimeSettings.js";
 import { WorktreesSettingsSection } from "@/managed-worktrees/index.js";
 import { readSidebarUsageCodingPlanSourcePreference } from "@/lib/sidebarUsageCodingPlanProviderPreference.js";
 import {
@@ -2227,6 +2228,8 @@ export function SettingsPage({
                               {...(worktreesTarget ? { initialTarget: worktreesTarget } : {})}
                               {...(onOpenTask ? { onOpenTask } : {})}
                             />
+                          ) : activeSection === "globalRuntime" && isDesktop ? (
+                            <GlobalRuntimeSettings />
                           ) : activeSection === "usage" ? (
                             <UsageStatsSection
                               activeTab={usageActiveTab}

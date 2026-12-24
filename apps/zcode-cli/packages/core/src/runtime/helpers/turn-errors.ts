@@ -254,6 +254,8 @@ export function isTurnCancellationError(error: unknown, abortSignal?: AbortSigna
     const type = typeof record.type === "string" ? record.type : undefined;
     const code = typeof record.code === "string" ? record.code : undefined;
     const name = typeof record.name === "string" ? record.name : undefined;
+    // 真实取消信号已在入口判断。传输层归一化的超时可能仍带 AbortError 作为 cause。
+    if (code === "model_request_timeout") return false;
     if (
       type === CoreErrorType.TurnCancelled ||
       code === CoreErrorType.TurnCancelled ||

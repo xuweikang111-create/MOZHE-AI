@@ -10,23 +10,18 @@ import {
 } from "@desktop/main/browser-local-preview/index.js";
 import { createRemoteConversationTelemetryDispatcher } from "@zcode/shared/conversation-telemetry";
 import { installRequestSecurityDiagnostics } from "./request-security-edition/index.js";
-import { createLocalTtftExporter } from "./localTtftExporter.js";
 /* eslint-disable max-lines */
 import "./desktopEarlyDataBaseDirBootstrap.js";
 import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
 import { powerMonitor, powerSaveBlocker } from "electron";
 import { crashCapturePaths } from "./appCrashCaptureBootstrap.js";
-import { armsInitPromise } from "./appARMSBootstrap.js";
 import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
 } from "./databaseStartupRelay.js";
-import armsRum from "@arms/rum-electron";
-import { createArmsUserIdentitySync } from "./armsUserIdentity.js";
 import { ensureDesktopDeviceMidSync } from "./desktopDeviceMid.js";
 import {
   createDesktopContextPromptRollout,
-  createElectronDesktopContextPromptConfigFetcher,
 } from "./desktopContextPromptRollout.js";
 import { buildBrowserViewCloseTabNotification } from "./browserView/browserCloseTabNotification.js";
 import { BrowserGuestManager } from "./browserView/browserGuestManager.js";
@@ -63,9 +58,13 @@ import {
   webContents,
 } from "electron";
 import { randomUUID } from "node:crypto";
+import { existsSync as hasInstallFile } from "node:fs";
+import { latestRelease, saveRelease } from "./mozheRelease.js";
+import { globalRuntimeSettings, publicProviderFetch } from "@zcode/services/node";
+import { createDesktopHelpConfigReader } from "./desktopHelpConfig.js";
 import type { UtilityProcess as ElectronUtilityProcess } from "electron";
 import { spawn } from "node:child_process";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { homedir, hostname } from "node:os";
 import {
   createCredentialService,
@@ -78,7 +77,6 @@ import {
   captureLoginShellEnvSnapshot,
   getAppConfigDir,
   getConversationWorkspaceDir,
-  getDataBaseDir,
   getExportLogDir,
   getZCodeDataRootDir,
   normalizeRuntimeProcessEnv,
@@ -135,7 +133,6 @@ import { createAppLaunchGate } from "./appLaunchGate.js";
 import { createAppLaunchCoordinator } from "./appLaunchCoordinator.js";
 import { createAppTelemetryRuntime } from "./appTelemetryRuntime.js";
 import { createRendererActionTraceBroker } from "./rendererActionTraceBroker.js";
-import { createRendererActionTraceExporter } from "./rendererActionTraceExporter.js";
 import { registerRendererActionTraceIpc } from "./rendererActionTraceIpc.js";
 import { createRendererActionTraceRollout } from "./rendererActionTraceRollout.js";
 import {
@@ -184,7 +181,6 @@ import { buildWindowsTitleBarOverlayColors } from "./desktopWindowButtonPosition
 import { resolveWindowsAppUserModelIdForFlavor } from "../../scripts/desktop-product-identity.mjs";
 import type { DesktopWindowSize } from "./desktopWindowSize.js";
 import { maybeWarnArchitectureMismatch } from "./desktopArchitectureGuard.js";
-import { maybeBlockStartupForForceUpdate } from "./forceUpdateGuard.js";
 import { createDesktopTray, updateWindowsDesktopTrayMenu } from "./desktopTray.js";
 import {
   createCloseToTrayCapabilityMonitor,
@@ -261,7 +257,6 @@ import {
   setBrowserUseGuestWebContentsIdsProvider,
 } from "./resourceManagerWindow.js";
 import { createWebRemoteControlSharedHostAttachments } from "./webRemoteControlSharedHostAttachments.js";
-import { createDesktopHelpConfigReader } from "./desktopHelpConfig.js";
 import { registerPlatformIpcHandlers } from "./desktopMainIpcPlatform.js";
 import { createExecutableFileOpenConfirmer } from "@desktop/main/file-open-apps/index.js";
 import { registerAppControlNavigationIpc } from "#src/app-control-navigation/main.js";
@@ -287,19 +282,15 @@ import {
 } from "./desktopStabilityTelemetry.js";
 import {
   configureDesktopResourceTelemetry,
-  registerDesktopResourceTelemetry,
-  resolveResourceUsageScene,
   stopDesktopResourceTelemetry,
 } from "./desktopResourceTelemetry.js";
 import { registerRendererHeapSampleIpc } from "./processResourceRendererHeapSource.js";
 import {
-  registerDesktopZCodeDataSizeTelemetry,
   stopDesktopZCodeDataSizeTelemetry,
 } from "./desktopZCodeDataSizeTelemetry.js";
 import { configureDesktopMcpTelemetry, reportMcpTelemetryToArms } from "./desktopMcpTelemetry.js";
 import {
   configureDesktopNetworkTelemetry,
-  registerDesktopNetworkTelemetry,
   stopDesktopNetworkTelemetry,
 } from "./desktopNetworkTelemetry.js";
 import { applyDesktopChromiumNetworkPolicies } from "./desktopNetworkPolicy.js";
@@ -329,14 +320,15 @@ import {
   enablePrivateFileKeyFallback,
   observeCredentialKeyFailures,
 } from "@zcode/shared/credential-security";
-import { readModSettings, resolveLowSpecMode } from "./modSettings.js";
+import { readModSettings, resolvePerformanceMode } from "./modSettings.js";
 const modSettings = readModSettings();
-if (modSettings.performanceMode === "minimal") process.env.ZCODE_MOD_MINIMAL = "1";
+const performanceMode = resolvePerformanceMode(modSettings);
+if (performanceMode === "minimal") process.env.ZCODE_MOD_MINIMAL = "1";
 if (modSettings.reduceMotion) process.env.ZCODE_MOD_REDUCE_MOTION = "1";
 if (modSettings.pauseHidden === false) process.env.ZCODE_MOD_REFRESH_HIDDEN = "1";
 
 // 魔改：低配置模式判定结果通过环境变量传给 Agent/渲染层子进程。
-if (resolveLowSpecMode()) {
+if (performanceMode !== "smooth") {
   process.env.ZCODE_MOD_LOW_SPEC = "1";
 }
 
@@ -1112,8 +1104,6 @@ function syncAppTelemetryInteractiveState(): void {
       (win) => !win.isDestroyed() && win.isVisible() && win.isFocused(),
     ),
   );
-  // 登出/切号发生在 host 子进程，主进程无即时信号；窗口聚焦时兜底刷新 ARMS user.name
-  void armsUserIdentitySync.refresh();
 }
 
 app.on("browser-window-focus", (_event, win) => {
@@ -1154,23 +1144,9 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
   logger,
 });
 const deviceMid = ensureDesktopDeviceMidSync();
-// 帮助和灰度共用当前凭据来源，但分别维护各自裁剪后的配置缓存。
-const readHelpConfig = createDesktopHelpConfigReader({
-  resolveZcodeJwtToken: () => autoUpdateCredentialService.load("zcodejwttoken"),
-  appVersion: ZCODE_VERSION || app.getVersion(),
-  deviceMid,
-  getClientLanguage: () => currentApplicationLocale,
-  resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
-});
-// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数与鉴权完全一致，
-// 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
-const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
-  resolveZcodeJwtToken: () => autoUpdateCredentialService.load("zcodejwttoken"),
-  appVersion: ZCODE_VERSION || app.getVersion(),
-  deviceMid,
-  getClientLanguage: () => currentApplicationLocale,
-  resolveEndpointOrigin: resolveCurrentZCodeEndpointOrigin,
-});
+// 帮助使用本地默认值，灰度开关不接受服务端下发。
+const readHelpConfig = createDesktopHelpConfigReader();
+const electronClientConfigsFetcher = async () => ({ code: 0, data: { configs: {} } });
 desktopContextPromptRollout = createDesktopContextPromptRollout({
   fetchConfig: electronClientConfigsFetcher,
   logger,
@@ -1179,26 +1155,8 @@ const rendererActionTraceRollout = createRendererActionTraceRollout({
   fetchConfig: electronClientConfigsFetcher,
   logger,
 });
-const localTtftExporter = createLocalTtftExporter({
-  env: { ...hostProcessLocalEnv, ...process.env },
-  version: ZCODE_VERSION || app.getVersion(),
-  logger,
-});
-ipcMain.on(PlatformChannels.ReportLocalTtftBatch, (_event, batch: unknown) =>
-  localTtftExporter.enqueue(batch),
-);
-const rendererActionTraceBroker = createRendererActionTraceBroker({
-  exporter: createRendererActionTraceExporter({
-    ...hostProcessLocalEnv,
-    ...process.env,
-  }),
-  logger,
-});
+const rendererActionTraceBroker = createRendererActionTraceBroker({ exporter: undefined, logger });
 let disposeRendererActionTraceIpc: (() => void) | undefined;
-const armsUserIdentitySync = createArmsUserIdentitySync({
-  deviceMid,
-  setUser: (user) => armsRum.setConfig("user", user),
-});
 const webRemoteControlAppVersion = ZCODE_VERSION || app.getVersion();
 const defaultZCodeEndpointUrls = buildZCodeEndpointUrls(DEFAULT_ZCODE_ENDPOINT_ORIGIN, {
   appVersion: webRemoteControlAppVersion,
@@ -1260,7 +1218,7 @@ const webRemoteControlManager = createWebRemoteControlManager({
     overrideUrl: webRemoteControlRelayWsEnvOverride,
   }),
   mobileRemoteControlUrl: webRemoteControlUrlEnvOverride || defaultZCodeEndpointUrls.remoteUrl,
-  // 远控通知轮询在模块加载时就启动，界面语言确定前不带语言头（不拿默认中文冒充）。
+  // 仅在本次远控授权并连接成功后启动通知。
   getClientLanguage: resolveKnownApplicationLocale,
   deviceMid,
   deviceName: hostname(),
@@ -1277,16 +1235,9 @@ const webRemoteControlManager = createWebRemoteControlManager({
     patchSettings: (patch) => mainSettingService.update(patch),
   }),
   startupRestoreStorageProvider: {
-    load: async () => (await mainSettingService.get()).webRemoteControlLastEnabledContext,
-    save: async (context) => {
-      await mainSettingService.update({
-        webRemoteControlLastEnabledContext: {
-          workspacePath: context.workspacePath,
-          workspaceIdentity: context.workspaceIdentity,
-          initialTaskId: context.initialTaskId,
-        },
-      });
-    },
+    // 本机曾开启过远程不代表本次启动也同意开放访问。
+    load: async () => undefined,
+    save: async () => {},
     clear: async () => {
       await mainSettingService.update({
         webRemoteControlLastEnabledContext: undefined,
@@ -1353,7 +1304,7 @@ const webRemoteControlManager = createWebRemoteControlManager({
     webRemoteControlSharedHostAttachments.disposeRemoteSession(remoteSessionId),
 });
 webRemoteControlManagerRef.current = webRemoteControlManager;
-webRemoteControlManager.startNotifications();
+// 远程推送连接仅在本次明确开启远程工作时建立。
 broadcastHub.onMobilePushRun = (run) => webRemoteControlManager.observeNotificationRun(run);
 // owner 必须在事件到达时同步确认；开关与 locale 由 MobilePushConnection 在确认后再异步读取。
 broadcastHub.onMobilePushEvent = (event) =>
@@ -1387,7 +1338,7 @@ if (!process.env.ZCODE_E2E_RUN_ID?.trim()) {
 }
 app.on("will-quit", () => void chromeExtensionBrowserBridge.close());
 
-let forceUpdateMainWindowCreationBlocked = false;
+const forceUpdateMainWindowCreationBlocked = false;
 
 function resolveExternalWorkspaceConfirmationCopy() {
   const effectiveLocale =
@@ -1602,7 +1553,6 @@ async function prepareAppQuit(reason: string, kind: AppShutdownKind = "normal"):
     // 修复原因：Main 过去不会等待仍在发送的 /event/report，正常退出也会直接丢事件。
     // 与其它 owner 并行进入既有屏障，最多等待 2 秒，避免 telemetry 串行放大退出预算。
     appTelemetryCore.flushPendingReports({ timeoutMs: 2_000 }),
-    localTtftExporter.shutdown(),
     flushLocalTtftLogs(),
     rendererActionTraceBroker.shutdown().catch((error) => {
       logger.warn(`[app-quit] renderer action trace shutdown failed (${reason}):`, error);
@@ -2526,7 +2476,10 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
   return win;
 }
 
-registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+// 隔离测试实例不能接管已安装客户端的登录回调。
+if (!process.env.ZCODE_E2E_RUN_ID?.trim()) {
+  registerDeepLinkProtocol(logger, { iconPath: linuxDesktopIntegrationIconPath });
+}
 
 // 系统「用 ZCode 打开」文件（docs/desktop/open-file-with-zcode.md）：文件放进当前会话输入框作为附件。
 // 从微信等外部应用打开时 ZCode 不在前台，getFocusedWindow() 为空；记下最近一次聚焦的主窗口，
@@ -2815,6 +2768,54 @@ app.whenReady().then(async () => {
     logger.warn("[embedded-browser-permission] policy bootstrap failed:", error);
   }
 
+  const senderWindow = (event: Electron.IpcMainInvokeEvent) => {
+    const win = getMainApplicationWindows().find(w => w.webContents === event.sender);
+    if (!win || event.senderFrame !== event.sender.mainFrame) throw new Error("仅限本机主窗口操作");
+    return win;
+  };
+  ipcMain.handle("mozhe:local-settings", (event, patch) => {
+    senderWindow(event);
+    return globalRuntimeSettings(patch);
+  });
+  if (process.platform === "win32" && process.arch === "x64" && ZCODE_PRODUCT_FLAVOR === "production") {
+    let downloading = false;
+    const checked = new WeakMap<Electron.WebContents, Awaited<ReturnType<typeof latestRelease>>>();
+    ipcMain.handle("mozhe:check-release", async event => {
+      senderWindow(event);
+      const preferred = hasInstallFile(join(process.resourcesPath, "..", "Uninstall ZCode.exe")) ? "setup" : "portable";
+      checked.delete(event.sender);
+      const release = await latestRelease(publicProviderFetch);
+      if (release.available) checked.set(event.sender, release);
+      return { ...release, preferred };
+    });
+    ipcMain.handle("mozhe:save-release", async (event, tag: unknown, kind: unknown) => {
+      const win = senderWindow(event);
+      if (downloading) throw new Error("已有更新下载任务");
+      downloading = true;
+      try {
+        const prior = checked.get(event.sender);
+        const selected = prior?.assets.find(item => item.kind === kind);
+        if (!selected || prior?.tag !== tag) throw new Error("请先检查更新");
+        const release = await latestRelease(publicProviderFetch);
+        const asset = release.assets.find(item => item.kind === kind);
+        if (!asset || !release.available || tag !== release.tag || selected.id !== asset.id ||
+            selected.digest !== asset.digest || selected.size !== asset.size) {
+          throw new Error("版本或文件已变化，请重新检查更新");
+        }
+        const choice = await dialog.showOpenDialog(win, {
+          title: `选择保存目录：${asset.name}`, defaultPath: app.getPath("downloads"),
+          properties: ["openDirectory", "createDirectory"],
+        });
+        const folder = choice.filePaths[0];
+        if (choice.canceled || !folder) return false;
+        const file = await saveRelease(publicProviderFetch, asset, folder);
+        shell.showItemInFolder(file);
+        return true;
+      } finally {
+        downloading = false;
+      }
+    });
+  }
   await hydratePendingPostUpdateReleaseNotes(mainSettingService);
   logWindowsBundledRuntimeIntegrityDiagnostic();
 
@@ -3016,7 +3017,6 @@ app.whenReady().then(async () => {
     }),
     syncWebRemoteControlWorkspaces: (windowId, workspaces) => {
       webRemoteControlManager.syncAvailableWorkspaces(windowId, workspaces);
-      void webRemoteControlManager.restorePreviouslyEnabled(windowId, workspaces);
     },
     syncAppSettings: syncImmediateAppSettings,
     // 设置页置灰查询：monitor 带 stale 缓存，装完 AppIndicator 扩展重开设置页即可刷新。
@@ -3049,9 +3049,7 @@ app.whenReady().then(async () => {
     logger,
     confirmExecutableFileOpen,
     appTelemetryRuntime,
-    onOAuthCallbackHandledSideEffect: () => {
-      void armsUserIdentitySync.refresh();
-    },
+    onOAuthCallbackHandledSideEffect: () => {},
     appTelemetryCore,
     reportRemoteUsageEvent: reportRemoteUsageEventForRenderer,
     armsCustomContext: {
@@ -3097,12 +3095,6 @@ app.whenReady().then(async () => {
     listSSHConfigAliases,
   });
 
-  // 等待 ARMS 完成 init（含渲染进程注入监听），避免首窗 dom-ready 早于 SDK 注册导致无上报
-  await armsInitPromise;
-
-  // ARMS init 完成后首次写入 user.name（落 device_mid）
-  void armsUserIdentitySync.refresh();
-
   configureDesktopStabilityTelemetry({
     deviceMid,
     platform: process.platform,
@@ -3127,56 +3119,8 @@ app.whenReady().then(async () => {
     armsEnv: mapZCodeEnvToArmsRumEnv(desktopRuntimeEnv),
   });
   registerDesktopStabilityMonitors(logger, crashCapturePaths);
-  registerDesktopResourceTelemetry(logger);
   // 主窗口 renderer 的 60 秒 heap 样本入口；随 App 生命周期常驻，只注册一次。
   registerRendererHeapSampleIpc();
-  const defaultDataBaseDir = process.env.HOME?.trim() || homedir();
-  registerDesktopZCodeDataSizeTelemetry({
-    context: {
-      appVersion: ZCODE_VERSION,
-      armsEnv: mapZCodeEnvToArmsRumEnv(desktopRuntimeEnv),
-      dataRootKind:
-        resolve(getDataBaseDir()) === resolve(defaultDataBaseDir) ? "default" : "custom",
-      deviceMid,
-      platform: process.platform,
-    },
-    getSystemIdleTimeSeconds: () => powerMonitor.getSystemIdleTime(),
-    isAppBackground: () => resolveResourceUsageScene() === "background",
-    isZCodeBusy: () => getRunningAgentSessionCount() > 0,
-    logger,
-    rootPath: getZCodeDataRootDir(),
-    stateFile: join(app.getPath("userData"), "zcode-data-size-telemetry.json"),
-  });
-  registerDesktopNetworkTelemetry(logger);
-
-  // 本地未打包 dev 构建（app.isPackaged === false）必须跳过远端强制升级 gate。
-  // 原因：force-update gate 只看 ZCODE_ENV === "production"，但 dev 构建（如 dev:desktop:cua
-  // 连真实后端测 computer use）虽指向 production 后端，版本号却滞后于线上 release（feature
-  // 分支不 bump 版本），会被 release minimalVersion 误判为"需强制升级"而启动秒退。force-update
-  // 是面向打包发布客户端的安全门，对未打包 dev 运行时无意义。打包版 app.isPackaged === true，
-  // gate 照常生效，对真实用户零影响。
-  const skipForceUpdateForLocalDevRuntime = !app.isPackaged;
-  const forceUpdateGuardResult =
-    ZCODE_PRODUCT_FLAVOR === "production" && !skipForceUpdateForLocalDevRuntime
-      ? await maybeBlockStartupForForceUpdate({
-          resolveZcodeJwtToken: () => autoUpdateCredentialService.load("zcodejwttoken"),
-          locale: currentApplicationLocale,
-          logger,
-          endpointOrigin: await resolveCurrentZCodeEndpointOrigin(),
-          onBlocked: () => {
-            forceUpdateMainWindowCreationBlocked = true;
-          },
-        })
-      : { blocked: false };
-  if (ZCODE_PRODUCT_FLAVOR !== "production") {
-    logger.info("[force-update] Preview 跳过远端强制升级检查");
-  } else if (skipForceUpdateForLocalDevRuntime) {
-    logger.info("[force-update] 本地 dev 构建（未打包）跳过远端强制升级检查");
-  }
-  if (forceUpdateGuardResult.blocked) {
-    return;
-  }
-
   logger.info("[startup] 创建主窗口");
   await primaryWindowCoordinator.ensurePrimaryWindow("app-ready");
 

@@ -194,6 +194,12 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     titleId: "settings.usageTitle",
     groupId: "dataAndStats",
   },
+  {
+    id: "globalRuntime",
+    icon: SlidersHorizontal,
+    titleId: "settings.globalRuntimeTitle",
+    groupId: "dataAndStats",
+  },
   // 项目管理排在归档管理之前（docs/superpowers/specs/2026-10-24-project-management.md）。
   {
     id: "projects",
@@ -281,6 +287,7 @@ export type { SettingsSectionId };
 /** 依赖本机 Source Server 管理与设备连接的设置页，Web 与手机远控不显示。 */
 const DESKTOP_ONLY_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   "remoteDevices",
+  "globalRuntime",
   "dataSync",
   "shares",
   "worktrees",

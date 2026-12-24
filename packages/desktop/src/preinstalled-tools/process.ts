@@ -66,7 +66,8 @@ async function initialize(
     tools: message.tools,
     appStartup: message.autoPrepare,
     windowsEntryShim: message.windowsEntryShim,
-    readAutoInstall: async () => (await settings.get()).preinstalledToolsAutoInstall ?? true,
+    // 未选择自动安装时不在启动阶段从 CDN 下载工具，仍可手动安装。
+    readAutoInstall: async () => (await settings.get()).preinstalledToolsAutoInstall === true,
     persistAutoInstall: (enabled) => settings.update({ preinstalledToolsAutoInstall: enabled }),
     readAgentDisabled: async () => (await settings.get()).preinstalledToolsAgentDisabled ?? [],
     persistAgentDisabled: (toolIds) => settings.update({ preinstalledToolsAgentDisabled: toolIds }),

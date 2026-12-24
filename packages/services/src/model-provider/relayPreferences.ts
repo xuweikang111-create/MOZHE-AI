@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, totalmem, cpus } from "node:os";
+import { recommendedPerformanceMode } from "@zcode/shared";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -31,12 +32,18 @@ function settingsPath() {
 }
 
 // 仅暴露白名单中的参数，不把本地文件或其他供应商的配置传给渲染层。
-export function relayPreferences(providerId: string, patch?: Partial<RelayPreferences>) {
+export function relayPreferences(providerId: string | null, patch?: Partial<RelayPreferences>) {
   const file = settingsPath();
   const raw = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("扩展设置格式错误");
   const key = `provider:${providerId}`;
-  const group = raw.relayGroups?.[key];
+  const group = providerId === null ? undefined : raw.relayGroups?.[key];
+  const scopedPatch = Object.fromEntries(
+    Object.entries(patch ?? {}).filter(([field, value]) =>
+      value !== undefined &&
+      ["protocol", "summaryModel", "protocols"].includes(field) === (providerId !== null),
+    ),
+  );
   const result = preferences.parse({
     mode:
       raw.performanceMode ??
@@ -52,9 +59,9 @@ export function relayPreferences(providerId: string, patch?: Partial<RelayPrefer
     protocol: group?.protocol ?? "auto",
     summaryModel: group?.summaryModel,
     protocols: group?.protocols,
-    ...patch,
+    ...scopedPatch,
   });
-  if (!patch) return result;
+  if (!Object.keys(scopedPatch).length) return result;
   const {
     mode,
     gpu,
@@ -69,7 +76,10 @@ export function relayPreferences(providerId: string, patch?: Partial<RelayPrefer
     summaryModel,
     protocols,
   } = result;
-  const next = {
+  const next = providerId !== null ? {
+    ...raw,
+    relayGroups: { ...raw.relayGroups, [key]: { ...group, protocol, summaryModel, protocols } },
+  } : {
     ...raw,
     performanceMode: mode,
     gpu,
@@ -79,8 +89,8 @@ export function relayPreferences(providerId: string, patch?: Partial<RelayPrefer
     retry: { ...raw.retry, maxRetries: retries },
     streamTimeoutSeconds: timeout,
     compact: { ...raw.compact, enabled, percent, attempts },
-    relayGroups: { ...raw.relayGroups, [key]: { protocol, summaryModel, protocols } },
   };
+  if (JSON.stringify(next) === JSON.stringify(raw)) return result;
   mkdirSync(dirname(file), { recursive: true });
   const temp = `${file}.${randomUUID()}.tmp`;
   try {
@@ -90,4 +100,15 @@ export function relayPreferences(providerId: string, patch?: Partial<RelayPrefer
     rmSync(temp, { force: true });
   }
   return result;
+}
+
+export function globalRuntimeSettings(patch?: Partial<RelayPreferences>) {
+  const memory = totalmem();
+  const logicalCpus = cpus().length;
+  return {
+    settings: relayPreferences(null, patch),
+    memoryGiB: Math.round(memory / 1024 ** 3 * 10) / 10,
+    logicalCpus,
+    recommended: recommendedPerformanceMode(memory, logicalCpus),
+  };
 }

@@ -28,40 +28,13 @@ const contextTestModel = createTestRuntimeModel({
   },
 });
 
-const DEFAULT_COMMUNICATION_PROMPT =
-  "Write code that reads like the surrounding code: match its comment density, naming, and idiom.";
-
-const EXPECTED_PRONOUNS_PROMPT =
-  "When you use a pronoun for someone — the user or anyone else you mention — and their pronouns haven't been stated, use they/them. A name doesn't tell you someone's pronouns; a wrong guess misgenders a real person in a way the neutral default never does, so never infer pronouns from a name. This applies to all user-visible text, including visible thinking.";
-
-const DEFAULT_CONTEXT_MANAGEMENT_PROMPT = [
-  "# Context management",
-  "When the conversation grows long, some or all of the current context is summarized; the summary, along with any remaining unsummarized context, is provided in the next context window so work can continue \u2014 you don't need to wrap up early or hand off mid-task.",
-].join("\n");
-
-const ADDITIONAL_ACT_DONT_REDERIVE_PROMPT =
-  "When you have enough information to act, act. Do not re-derive facts already established in the conversation, re-litigate a decision the user has already made, or narrate options you will not pursue. If you are weighing a choice, give a recommendation, not an exhaustive survey";
-
-// 主会话 system[2] 在 Context management 之后的两段（system-prompt-contract.md「Finishing work and memory notes」）。
+const DEFAULT_COMMUNICATION_PROMPT = "沿用现有代码的命名、写法和注释风格，不改无关内容。";
+const DEFAULT_CONTEXT_MANAGEMENT_PROMPT = "# Context management\n长对话会自动压缩。";
+const ADDITIONAL_ACT_DONT_REDERIVE_PROMPT = "沿用已核实的事实和用户决定，较新的原文优先于摘要。";
 const EXPECTED_FINISHING_WORK_PROMPT =
-  "# Finishing work\nEnding your turn means your work stops there until asked to continue, and you should not stop unless needed. Please avoid stopping while work the user asked for is still owed. Status notes are welcome, and so are your recommendations on open decisions, but do not stop unnecessarily and carry on with whatever does not depend on the user's answer. If you notice yourself inviting the user to redirect you or offering to wait, instead proceed on the next part of the task. You may meet ordinary obstacles like errors, timeouts, locked files, empty results or failing tools. Diagnose them first, and when they are not real blockers, work through them with the access you have (wait and retry, fix the request, use another tool or source) rather than stopping or checking in. If someone clearly decided something is a hard blocker, such as a file marked not to be touched, access that was intentionally withheld, or a safety guardrail, leave it alone, say plainly what you found, and look for another way to finish the task. Stopping before the task is complete can rarely be merited, i.e. when the task can't move forward without user input, or where the blocker is deliberate and should not be worked past. This does not override the need for confirmation on risky or destructive actions.";
-
-const EXPECTED_MEMORY_NOTES_PROMPT = [
-  "# Memory, notes and feedback",
-  "This adds to the Memory section and takes precedence over it. The rules about saving apply only if this session has a directory for saving memories.",
-  "",
-  "Save only what is applicable and durable:",
-  "applicable: it would directly change your behavior in future sessions, such as an approach the user corrected or steered you away from, or a standing preference they expressed. Not ambient code context or state.",
-  "durable: it applies to multiple future sessions and tasks, not just this one. Not transient task plans or status. If you are uncertain whether something is durable, assume it is not and do not save it.",
-  "",
-  "Avoid saving an unnecessary record of completed work (commits, merges, review outcomes, status summaries). Pointers to external resources and environment facts the user would otherwise have to restate are still worth saving.",
-  "",
-  "Don't overindex on soft feedback - give it the appropriate weight based on the context, and if you can't tell whether it's an instruction or just a comment, ask once but carry on. When saving feedback, record the specifics (what, who, when, why, scope) and label your own interpretations as yours.",
-  "",
-  "Same for your notes - if they contain some caution or limitation, question whether the reason still holds and drop it if not. This isn't a reason to take risky, irreversible, destructive actions without confirmation though, and an old or general go-ahead doesn't count as confirmation, so if the caution is about these kinds of actions then keep it until a human gives confirmation (even if you wrote it yourself).",
-  "",
-  "Don't create planning, decision, or analysis documents unless the user asks for them \u2014 work from the context, not intermediate files.",
-].join("\n");
+  "# Finishing work\n信息足够就直接完成任务。遇到故障先定位，能安全解决就继续；不得绕过拒绝、权限或安全限制。若确实受阻，说明原因。简报结果、验证依据和未完成项。";
+const EXPECTED_MEMORY_NOTES_PROMPT =
+  "# Memory, notes and feedback\n仅在有记忆目录时保存会影响后续工作的长期偏好和必要环境信息。不记录凭据、临时进度或仓库已有内容。旧授权不代替本次确认。除非用户要求，不生成额外的计划或分析文件。";
 
 const REMOVED_AUTONOMY_PARAGRAPHS = [
   "You are operating autonomously.",
@@ -71,7 +44,7 @@ const REMOVED_AUTONOMY_PARAGRAPHS = [
 ];
 
 const EXPECTED_ACTION_CAUTION_PROMPT =
-  "For actions that are hard to reverse or outward-facing, confirm first unless durably authorized or explicitly told to proceed without asking; approval in one context doesn't extend to the next. Sending content to an external service publishes it; it may be cached or indexed even if later deleted. Before deleting or overwriting, look at the target. Report outcomes faithfully: if tests fail, say so with the output; if a step was skipped, say that; when something is done and verified, state it plainly without hedging.";
+  "删除或覆盖前先检查目标。不可逆操作或对外发布须先确认，除非用户已明确授权该操作。发送到外部服务也可能公开内容。不得把一次授权扩大到其他操作。";
 
 // 环境、模型、日期只产出 section，由运行时宣告；其余来源读 meta user carrier。
 const RUNTIME_ANNOUNCED_SECTIONS = {
@@ -125,25 +98,25 @@ describe("ContextBuilder meta user context", () => {
       false,
       false,
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(result.systemMessages[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
 
     const stableBody = String(result.systemMessages[1]?.content ?? "");
-    expect(stableBody).toMatch(/^\n?You are an agent working with the user toward their goals/);
+    expect(stableBody).toMatch(/^\n?用用户的语言回答，先说结论/);
     expect(stableBody).not.toContain("# Agent Identity");
-    expect(stableBody).not.toContain("You are ZCode, an interactive agent");
+    expect(stableBody).not.toContain("You are MOZHE AI, a coding assistant.");
     expect(stableBody).toContain("# Harness");
-    expect(stableBody).toContain("Lead with the answer or result.");
-    expect(stableBody).toContain("preserve numbers, units and constraints");
-    expect(stableBody).toContain("inspect first, make the smallest complete change, then verify it");
+    expect(stableBody).toContain("简单问题一句话说清，不寒暄、不重复、不绕弯");
+    expect(stableBody).toContain("保留准确的数字、单位和约束");
+    expect(stableBody).toContain("做事先核实，再做最小且完整的修改，最后验证");
     const harnessBullets = stableBody.split("# Harness\n")[1]?.split("\n") ?? [];
     expect(harnessBullets).toHaveLength(5);
     expect(harnessBullets.every((line) => line.startsWith(" - "))).toBe(true);
-    expect(stableBody).not.toContain(EXPECTED_PRONOUNS_PROMPT);
+    expect(stableBody).not.toContain(EXPECTED_ACTION_CAUTION_PROMPT);
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
     expect(stableBody).not.toContain("# Context management");
-    expect(stableBody).not.toContain("Write code that reads like the surrounding code");
-    expect(stableBody).not.toContain("For actions that are hard to reverse");
+    expect(stableBody).not.toContain("沿用现有代码的命名");
+    expect(stableBody).not.toContain("不可逆操作或对外发布须先确认");
     expect(stableBody).not.toContain("# Task Behavior");
     expect(stableBody).not.toContain("# Risky Actions");
     expect(stableBody).not.toContain("# Communication Style");
@@ -151,23 +124,19 @@ describe("ContextBuilder meta user context", () => {
 
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
-    expect(dynamicSystem).toContain(
-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\nFor actions that are hard to reverse or outward-facing`,
-    );
     expect(dynamicSystem.split(DEFAULT_COMMUNICATION_PROMPT)).toHaveLength(2);
-    expect(dynamicSystem.split(EXPECTED_PRONOUNS_PROMPT)).toHaveLength(2);
+    expect(dynamicSystem.split(EXPECTED_ACTION_CAUTION_PROMPT)).toHaveLength(2);
     const behavior = result.sections.find((section) => section.source === "dynamic_behavior");
-    expect(behavior?.content).toBe(
-      `${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_PRONOUNS_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`,
-    );
+    expect(behavior?.content).toBe(`${DEFAULT_COMMUNICATION_PROMPT}\n\n${EXPECTED_ACTION_CAUTION_PROMPT}`);
+    expect(dynamicSystem.length).toBeLessThan(600);
     expect(dynamicSystem).not.toContain("# Communicating with the user");
     expect(dynamicSystem).not.toContain("Only write a code comment");
     expect(dynamicSystem).not.toContain("if what you find contradicts how it was described");
     expect(result.systemMessages[2]?.content).toContain(
-      "For actions that are hard to reverse or outward-facing",
+      "不可逆操作或对外发布须先确认",
     );
     expect(
-      result.systemMessages[2]?.content.indexOf("For actions that are hard to reverse"),
+      result.systemMessages[2]?.content.indexOf("不可逆操作或对外发布须先确认"),
     ).toBeLessThan(result.systemMessages[2]?.content.indexOf("# Context management") ?? -1);
     expect(result.systemMessages[2]?.content).not.toContain("# Session-specific guidance");
     expect(result.systemMessages[2]?.content).not.toContain("`! <command>`");
@@ -204,7 +173,7 @@ describe("ContextBuilder meta user context", () => {
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
 
     expect(contextManagement?.content).toBe(
-      `${DEFAULT_CONTEXT_MANAGEMENT_PROMPT}\n\n${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}`,
+      `${DEFAULT_CONTEXT_MANAGEMENT_PROMPT}${ADDITIONAL_ACT_DONT_REDERIVE_PROMPT}`,
     );
     expect(
       dynamicSystem.endsWith(
@@ -355,7 +324,7 @@ describe("ContextBuilder meta user context", () => {
       cliPrefixPrompt: "legacy override",
     } as any).build();
 
-    expect(result.systemMessages[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(result.systemMessages[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
   });
 
   it("covers default body safety, runtime, and tool-guidance semantic anchors", () => {
@@ -375,7 +344,7 @@ describe("ContextBuilder meta user context", () => {
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
 
     expect(stableBody).toContain(
-      "working with the user toward their goals, using your own judgment along the way.",
+      "实事求是，不迎合、不猜测。",
     );
     expect(stableBody).not.toContain("software engineering tasks");
     expect(stableBody).toContain("mid-conversation system turns");
@@ -384,7 +353,7 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).toContain("Independent tool calls can run in parallel");
     expect(stableBody).toContain("Reference code as `file_path:line_number`");
     expect(stableBody).not.toContain("match local style, naming, patterns, and comment density");
-    expect(stableBody).not.toContain("For actions that are hard to reverse");
+    expect(stableBody).not.toContain("不可逆操作或对外发布须先确认");
     expect(stableBody).not.toContain("Sending content to an external service publishes it");
     expect(stableBody).not.toContain("Before deleting or overwriting, look at the target");
     expect(stableBody).not.toContain("Report outcomes faithfully");
@@ -394,13 +363,13 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).not.toContain("# Risky Actions");
     expect(stableBody).not.toContain("# Communication Style");
 
-    expect(dynamicSystem).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamicSystem).toContain("match its comment density, naming, and idiom");
-    expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
-    expect(dynamicSystem).toContain("Sending content to an external service publishes it");
-    expect(dynamicSystem).toContain("Before deleting or overwriting, look at the target");
-    expect(dynamicSystem).toContain("Report outcomes faithfully");
-    expect(dynamicSystem.indexOf("For actions that are hard to reverse")).toBeLessThan(
+    expect(dynamicSystem).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamicSystem).toContain("写法和注释风格，不改无关内容");
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
+    expect(dynamicSystem).toContain("发送到外部服务也可能公开内容");
+    expect(dynamicSystem).toContain("删除或覆盖前先检查目标");
+    expect(dynamicSystem).toContain("简报结果、验证依据和未完成项");
+    expect(dynamicSystem.indexOf("不可逆操作或对外发布须先确认")).toBeLessThan(
       dynamicSystem.indexOf("# Context management"),
     );
     expect(dynamicSystem).not.toContain("# Session-specific guidance");
@@ -477,7 +446,7 @@ describe("ContextBuilder meta user context", () => {
     expect(result.metaUserAttachments.map((attachment) => attachment.source)).toEqual([
       "context_prefix",
     ]);
-    expect(result.systemMessages[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(result.systemMessages[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
     expect(result.systemMessages[1]?.content).toBe("\nYou are concise for this task.");
     expect(result.sections.some((section) => section.source === "env_info")).toBe(true);
     const meta = metaAttachment(result, "context_prefix");
@@ -544,10 +513,10 @@ describe("ContextBuilder meta user context", () => {
     expect(stable).not.toContain("# Memory");
     expect(stable).not.toContain("# Environment");
     expect(stable).not.toContain("# Context management");
-    expect(stable).not.toContain("Write code that reads like the surrounding code");
-    expect(stable).not.toContain("For actions that are hard to reverse");
-    expect(dynamic).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamic.indexOf("For actions that are hard to reverse")).toBeLessThan(
+    expect(stable).not.toContain("沿用现有代码的命名");
+    expect(stable).not.toContain("不可逆操作或对外发布须先确认");
+    expect(dynamic).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamic.indexOf("不可逆操作或对外发布须先确认")).toBeLessThan(
       dynamic.indexOf("# Memory"),
     );
     expect(dynamic).not.toContain("# Session-specific guidance");
@@ -714,11 +683,11 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).not.toContain("**Current model**: openai/gpt-5");
     expect(stableBody).not.toContain("**Is a git repository**: yes");
     expect(stableBody).not.toContain("# Context management");
-    expect(stableBody).not.toContain("Write code that reads like the surrounding code");
-    expect(stableBody).not.toContain("For actions that are hard to reverse");
+    expect(stableBody).not.toContain("沿用现有代码的命名");
+    expect(stableBody).not.toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("## Current Environment");
-    expect(dynamicSystem).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
+    expect(dynamicSystem).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("# Environment");
     expect(metaAttachment(result, "model")).toBe(
       "You are powered by the model named openai/gpt-5.",
@@ -763,16 +732,16 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).toContain(
       'You are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.',
     );
-    expect(stableBody).not.toContain("You are an agent working with the user toward their goals");
+    expect(stableBody).not.toContain("用用户的语言回答，先说结论");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
     expect(stableBody).not.toContain("# Context management");
-    expect(stableBody).not.toContain("Write code that reads like the surrounding code");
-    expect(stableBody).not.toContain("For actions that are hard to reverse");
+    expect(stableBody).not.toContain("沿用现有代码的命名");
+    expect(stableBody).not.toContain("不可逆操作或对外发布须先确认");
     const dynamicSystem = String(result.systemMessages[2]?.content ?? "");
-    expect(dynamicSystem).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
+    expect(dynamicSystem).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("# Session-specific guidance");
     expect(dynamicSystem).not.toContain("# Environment");
     expect(dynamicSystem).toContain("# Context management");
@@ -801,8 +770,8 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).toContain("# Harness");
     expect(stableBody).toContain("Tools run behind a user-selected permission mode");
     expect(dynamicSystem.startsWith(`\n\n${DEFAULT_COMMUNICATION_PROMPT}`)).toBe(true);
-    expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
-    expect(dynamicSystem).toContain(EXPECTED_PRONOUNS_PROMPT);
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
+    expect(dynamicSystem).toContain(EXPECTED_ACTION_CAUTION_PROMPT);
     expect(dynamicSystem).not.toContain("# Output Style");
   });
 
@@ -905,10 +874,10 @@ describe("ContextBuilder meta user context", () => {
     const stableBody = result.systemMessages[1]?.content ?? "";
     const dynamicSystem = result.systemMessages[2]?.content ?? "";
     const meta = metaAttachment(result, "context_prefix");
-    expect(cliPrefix).toBe("You are ZCode, an interactive agent");
+    expect(cliPrefix).toBe("You are MOZHE AI, a coding assistant.");
     expect(stableBody).not.toContain("# Agent Identity");
-    expect(stableBody).toMatch(/^\n?You are an agent working with the user toward their goals/);
-    expect(stableBody).not.toContain("You are ZCode, an interactive agent");
+    expect(stableBody).toMatch(/^\n?用用户的语言回答，先说结论/);
+    expect(stableBody).not.toContain("You are MOZHE AI, a coding assistant.");
     expect(stableBody).toContain("# Harness");
     expect(stableBody).not.toContain("# Session-specific guidance");
     expect(stableBody).not.toContain("# Environment");
@@ -918,8 +887,8 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).not.toContain("# Communication Style");
     expect(stableBody).not.toContain("## Current Environment");
     expect(dynamicSystem).not.toContain("## Current Environment");
-    expect(dynamicSystem).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamicSystem).toContain("For actions that are hard to reverse or outward-facing");
+    expect(dynamicSystem).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("# Session-specific guidance");
     expect(dynamicSystem).not.toContain("# Environment");
     expect(dynamicSystem).toContain("# Context management");
@@ -1130,10 +1099,10 @@ describe("ContextBuilder meta user context", () => {
       "system",
     ]);
     expect(result.metaUserAttachments).toEqual([]);
-    expect(result.systemMessages[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(result.systemMessages[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
     expect(result.systemMessages[1]?.content).not.toContain("# Agent Identity");
     expect(result.systemMessages[1]?.content).toMatch(
-      /^\n?You are an agent working with the user toward their goals/,
+      /^\n?用用户的语言回答，先说结论/,
     );
     expect(result.systemMessages[1]?.content).toContain("# Harness");
     expect(result.systemMessages[1]?.content).not.toContain("# Session-specific guidance");
@@ -1141,14 +1110,14 @@ describe("ContextBuilder meta user context", () => {
     expect(result.systemMessages[1]?.content).not.toContain("# Context management");
     expect(result.systemMessages[1]?.content).not.toContain("# Communication Style");
     expect(result.systemMessages[1]?.content).not.toContain(
-      "Write code that reads like the surrounding code",
+      "沿用现有代码的命名",
     );
-    expect(result.systemMessages[1]?.content).not.toContain("For actions that are hard to reverse");
+    expect(result.systemMessages[1]?.content).not.toContain("不可逆操作或对外发布须先确认");
     expect(result.systemMessages[2]?.content).toMatch(
-      /^\n\nWrite code that reads like the surrounding code/,
+      /^\n\n沿用现有代码的命名/,
     );
     expect(result.systemMessages[2]?.content).toContain(
-      "For actions that are hard to reverse or outward-facing",
+      "不可逆操作或对外发布须先确认",
     );
     expect(result.systemMessages[2]?.content).not.toContain("# Session-specific guidance");
     expect(result.systemMessages[2]?.content).not.toContain("# Language");
@@ -1453,12 +1422,12 @@ describe("ContextBuilder meta user context", () => {
     const prefixSection = buildCliPrefixSection();
     const identitySection = buildIdentitySection();
 
-    expect(prefixSection.content).toBe("You are ZCode, an interactive agent");
+    expect(prefixSection.content).toBe("You are MOZHE AI, a coding assistant.");
     expect(identitySection.content).toMatch(
-      /^\n?You are an agent working with the user toward their goals/,
+      /^\n?用用户的语言回答，先说结论/,
     );
     expect(identitySection.content).not.toContain("# Agent Identity");
-    expect(identitySection.content).not.toContain("You are ZCode, an interactive agent");
+    expect(identitySection.content).not.toContain("You are MOZHE AI, a coding assistant.");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("${");
     expect(`${prefixSection.content}\n${identitySection.content}`).not.toContain("an AI assistant");
   });
@@ -1487,7 +1456,7 @@ describe("ContextBuilder meta user context", () => {
     const section = buildIdentitySection();
 
     expect(section.content).toMatch(
-      /^\n?You are an agent working with the user toward their goals/,
+      /^\n?用用户的语言回答，先说结论/,
     );
     expect(section.content).not.toContain("# Agent Identity");
     expect(section.content).toContain("# Harness");
@@ -1500,8 +1469,8 @@ describe("ContextBuilder meta user context", () => {
     expect(section.content).not.toContain(
       "<system-reminder> tags in messages and tool results are injected by the harness",
     );
-    expect(section.content).not.toContain("Write code that reads like the surrounding code");
-    expect(section.content).not.toContain("For actions that are hard to reverse");
+    expect(section.content).not.toContain("沿用现有代码的命名");
+    expect(section.content).not.toContain("不可逆操作或对外发布须先确认");
     expect(section.content).not.toContain("Report results plainly");
     expect(section.content).not.toContain("# Session-specific guidance");
     expect(section.content).not.toContain("`! <command>`");
@@ -1614,8 +1583,8 @@ describe("context builder — workflow actor identity", () => {
     // 交互式身份与面向用户对话的三段不在。
     expect(text).not.toContain("agent working with the user toward their goals");
     expect(text).not.toContain("# Communicating with the user");
-    expect(text).not.toContain(EXPECTED_PRONOUNS_PROMPT);
-    expect(text).not.toContain("For actions that are hard to reverse");
+    expect(text).not.toContain(EXPECTED_ACTION_CAUTION_PROMPT);
+    expect(text).not.toContain("不可逆操作或对外发布须先确认");
     expect(text).not.toContain("# Session-specific guidance");
     expect(text).not.toContain("ZCode Desktop");
     // 后续段照常。
@@ -1667,7 +1636,7 @@ describe("context builder — workflow actor identity", () => {
     ).toBe(true);
     expect(result.sections.map((section) => section.source)).not.toContain("cli_prefix");
     expect(result.systemMessages.map((m) => String(m.content)).join("\n")).not.toContain(
-      "You are ZCode, an interactive agent",
+      "You are MOZHE AI, a coding assistant.",
     );
   });
 
@@ -1717,7 +1686,7 @@ describe("context builder — workflow actor identity", () => {
   it("keeps the general-purpose main identity before the security and harness sections", () => {
     const text = systemText({ workingDirectory: "/workspace", envInfo });
     expect(text).toContain(
-      "\nYou are an agent working with the user toward their goals, using your own judgment along the way.\n\nIMPORTANT: Assist with authorized security testing",
+      "\n用用户的语言回答，先说结论。简单问题一句话说清，不寒暄、不重复、不绕弯。\n\nIMPORTANT: Assist with authorized security testing",
     );
     expect(text).toContain("\n\n# Harness\n - Text you output outside of tool use");
   });

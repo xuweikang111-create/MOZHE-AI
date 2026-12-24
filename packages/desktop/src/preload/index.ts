@@ -44,6 +44,15 @@ function parseDeviceIdFromArgs(): string {
 
 // 在 contextBridge 建立之前就暴露同步值，让 renderer 在 React 渲染前就能读到
 contextBridge.exposeInMainWorld("__ZCODE_DEVICE_ID__", parseDeviceIdFromArgs());
+contextBridge.exposeInMainWorld("mozheLocalSettings", {
+  globalRuntimeSettings: (patch?: unknown) => ipcRenderer.invoke("mozhe:local-settings", patch),
+});
+if (process.platform === "win32" && process.arch === "x64") {
+  contextBridge.exposeInMainWorld("mozheUpdates", {
+    check: () => ipcRenderer.invoke("mozhe:check-release"),
+    download: (tag: string, kind: string) => ipcRenderer.invoke("mozhe:save-release", tag, kind),
+  });
+}
 
 // 魔改：低配置模式标记，供全局样式关闭动画/过渡。
 function applyDisplayMode() {

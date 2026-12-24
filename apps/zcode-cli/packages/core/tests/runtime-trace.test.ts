@@ -856,7 +856,7 @@ describe("AgentRuntime trace propagation", () => {
     await runtime.executeTurn("hello");
 
     expect(requests[0]?.[0]).toEqual(expect.objectContaining({ role: "system" }));
-    expect(requests[0]?.[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(requests[0]?.[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
     expect(requests[0]?.[1]?.content).toBe("\nYou are terse for this session.");
     // 自定义 prompt 不影响环境与模型公告。
     expect(requests[0]?.[2]?.content).toContain("# Environment\n");
@@ -1040,12 +1040,12 @@ describe("AgentRuntime trace propagation", () => {
       "Learning output style is active. Remember to follow the specific guidelines for this style.",
     );
     expect(second?.messages).toEqual([
-      { role: "system", cacheControl: undefined, content: "You are ZCode, an interactive agent" },
+      { role: "system", cacheControl: undefined, content: "You are MOZHE AI, a coding assistant." },
       { role: "system", cacheControl: EPHEMERAL, content: expect.stringContaining("# Harness") },
       {
         role: "system",
         cacheControl: EPHEMERAL,
-        content: expect.stringMatching(/^\n\nWrite code that reads like the surrounding code/),
+        content: expect.stringMatching(/^\n\n沿用现有代码的命名/),
       },
       { role: "user", cacheControl: undefined, content: ENVIRONMENT_REMINDER },
       { role: "user", cacheControl: undefined, content: MODEL_REMINDER },
@@ -1069,7 +1069,7 @@ describe("AgentRuntime trace propagation", () => {
     const stableBody = second?.messages[1]?.content ?? "";
     const dynamicSystem = second?.messages[2]?.content ?? "";
 
-    expect(cliPrefix).toBe("You are ZCode, an interactive agent");
+    expect(cliPrefix).toBe("You are MOZHE AI, a coding assistant.");
     expect(stableBody).not.toContain("# Agent Identity");
     expect(stableBody).toContain(
       'You are an interactive agent that helps users according to your "Output Style", which describes how you should respond to user queries.',
@@ -1080,12 +1080,12 @@ describe("AgentRuntime trace propagation", () => {
     expect(stableBody).not.toContain("# Environment");
     expect(stableBody).not.toContain("# Context management");
     expect(stableBody).not.toContain("# Risky Actions");
-    expect(stableBody).not.toContain("Write code that reads like the surrounding code");
-    expect(stableBody).not.toContain("For actions that are hard to reverse");
+    expect(stableBody).not.toContain("沿用现有代码的命名");
+    expect(stableBody).not.toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("# Session Guidance");
-    expect(dynamicSystem).toMatch(/^\n\nWrite code that reads like the surrounding code/);
-    expect(dynamicSystem).toContain("Write code that reads like the surrounding code");
-    expect(dynamicSystem).toContain("For actions that are hard to reverse");
+    expect(dynamicSystem).toMatch(/^\n\n沿用现有代码的命名/);
+    expect(dynamicSystem).toContain("沿用现有代码的命名");
+    expect(dynamicSystem).toContain("不可逆操作或对外发布须先确认");
     expect(dynamicSystem).not.toContain("# Session-specific guidance");
     expect(dynamicSystem).not.toContain("`! <command>`");
     expect(dynamicSystem).not.toContain("# Environment");
@@ -1241,10 +1241,10 @@ describe("AgentRuntime trace propagation", () => {
       TODAY_REMINDER,
       "first question",
     ]);
-    expect(requests[0]?.[0]?.content).toBe("You are ZCode, an interactive agent");
+    expect(requests[0]?.[0]?.content).toBe("You are MOZHE AI, a coding assistant.");
     expect(requests[0]?.[1]?.content).not.toContain("# Agent Identity");
     expect(requests[0]?.[1]?.content).toMatch(
-      /^\n?You are an agent working with the user toward their goals/,
+      /^\n?用用户的语言回答，先说结论/,
     );
     expect(requests[0]?.[1]?.content).toContain("# Harness");
     expect(requests[0]?.[1]?.content).not.toContain("# Session-specific guidance");
@@ -1252,19 +1252,19 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[1]?.content).not.toContain("# Context management");
     expect(requests[0]?.[1]?.content).not.toContain("# Task Behavior");
     expect(requests[0]?.[1]?.content).not.toContain(
-      "Write code that reads like the surrounding code",
+      "沿用现有代码的命名",
     );
-    expect(requests[0]?.[1]?.content).not.toContain("For actions that are hard to reverse");
+    expect(requests[0]?.[1]?.content).not.toContain("不可逆操作或对外发布须先确认");
     expect(requests[0]?.[2]?.content).toMatch(
-      /^\n\nWrite code that reads like the surrounding code/,
+      /^\n\n沿用现有代码的命名/,
     );
     expect(requests[0]?.[2]?.content).toContain(
-      "Before deleting or overwriting, look at the target. Report outcomes faithfully:",
+      "删除或覆盖前先检查目标。不可逆操作或对外发布须先确认",
     );
     expect(
-      requests[0]?.[2]?.content.indexOf("Write code that reads like the surrounding code"),
-    ).toBeLessThan(requests[0]?.[2]?.content.indexOf("For actions that are hard to reverse") ?? -1);
-    expect(requests[0]?.[2]?.content.indexOf("For actions that are hard to reverse")).toBeLessThan(
+      requests[0]?.[2]?.content.indexOf("沿用现有代码的命名"),
+    ).toBeLessThan(requests[0]?.[2]?.content.indexOf("不可逆操作或对外发布须先确认") ?? -1);
+    expect(requests[0]?.[2]?.content.indexOf("不可逆操作或对外发布须先确认")).toBeLessThan(
       requests[0]?.[2]?.content.indexOf("# Context management") ?? -1,
     );
     expect(requests[0]?.[2]?.content).not.toContain("# Session-specific guidance");
@@ -1276,18 +1276,9 @@ describe("AgentRuntime trace propagation", () => {
     expect(requests[0]?.[2]?.content).not.toContain("# Environment");
     expect(providerMessagesToText(requests[0])).toContain("# Environment");
     expect(requests[0]?.[2]?.content).toContain("# Context management");
-    expect(requests[0]?.[2]?.content).toContain(
-      "When you have enough information to act, act. Do not re-derive facts already established in the conversation, re-litigate a decision the user has already made, or narrate options you will not pursue. If you are weighing a choice, give a recommendation, not an exhaustive survey",
-    );
-    expect(requests[0]?.[2]?.content.indexOf("# Context management")).toBeLessThan(
-      requests[0]?.[2]?.content.indexOf("When you have enough information to act, act.") ?? -1,
-    );
-    expect(requests[0]?.[2]?.content).toContain(
-      "If you are weighing a choice, give a recommendation, not an exhaustive survey\n\n# Finishing work\n",
-    );
-    expect(
-      requests[0]?.[2]?.content.endsWith("work from the context, not intermediate files."),
-    ).toBe(true);
+    expect(requests[0]?.[2]?.content).toContain("较新的原文优先于摘要。\n\n# Finishing work\n");
+    expect(requests[0]?.[2]?.content).toContain("不得绕过拒绝、权限或安全限制");
+    expect(requests[0]?.[2]?.content.endsWith("除非用户要求，不生成额外的计划或分析文件。")).toBe(true);
     expect(requests[0]?.[2]?.content).not.toContain("not a git repository");
     expect(requests[0]?.[2]?.content).not.toContain("- **Git**:");
     expect(requests[0]?.at(-1)).toEqual({
@@ -1396,7 +1387,7 @@ describe("AgentRuntime trace propagation", () => {
       },
     ];
     const systems = [
-      { role: "system", cacheControl: undefined, content: "You are ZCode, an interactive agent" },
+      { role: "system", cacheControl: undefined, content: "You are MOZHE AI, a coding assistant." },
       { role: "system", cacheControl: EPHEMERAL, content: expect.any(String) },
       { role: "system", cacheControl: EPHEMERAL, content: expect.any(String) },
     ];

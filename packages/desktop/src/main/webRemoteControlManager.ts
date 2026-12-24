@@ -529,9 +529,11 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     };
   }, dependencies.logger);
   const pushedWorkspaceListSignaturesByWindowId = new Map<number, string>();
-  let startupRestoreClaimed = false;
-  let lifecycleRevision = 0;
   let authNotificationRevision = 0;
+  const notificationOwners = new Set<number>();
+  function releaseNotifications(windowId: number) {
+    if (notificationOwners.delete(windowId) && !notificationOwners.size) notificationConnection.dispose();
+  }
 
   function createTransport(options: WebRemoteControlDeviceTransportOptions) {
     return dependencies.createDeviceTransport
@@ -897,6 +899,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     clearPendingOutboundPayloadTimer(runtime);
     clearMobileDisconnectGraceTimer(runtime);
     runtime.pendingOutboundPayloads.length = 0;
+    releaseNotifications(windowId);
     runtime.transport.dispose();
     mobileLogPulls.cancelOwner(runtime, `remote control closed: ${failure.reason}`);
     runtime.status = "error";
@@ -924,6 +927,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       error: "Desktop disconnected this Web remote control session.",
     });
     runtimes.delete(windowId);
+    releaseNotifications(windowId);
     pushedWorkspaceListSignaturesByWindowId.delete(windowId);
     endTerminalOwner(runtime);
     cancelBridgeOpen(runtime);
@@ -944,7 +948,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   function requireAuthentication(windowId: number): void {
     void stopWindowRuntime(windowId, "auth-required");
     authRequiredWindows.add(windowId);
-    startupRestoreClaimed = false;
     dependencies.onStatusChanged?.(windowId, { status: "auth-required" });
   }
 
@@ -1809,8 +1812,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   }
 
   return {
-    startNotifications: () => notificationConnection.start(),
-    refreshNotifications: () => notificationConnection.refresh(),
+    refreshNotifications: () => notificationOwners.size ? notificationConnection.refresh() : Promise.resolve(),
     observeNotificationRun: (run: unknown) => notificationConnection.observeRun(run),
     sendNotification: (
       event: unknown,
@@ -1824,15 +1826,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       authorization: WebRemoteControlStartAuthorization,
     ): Promise<WebRemoteControlStartResult> {
       consumeStartAuthorization(windowId, context, authorization);
-      return this.start(windowId, context);
-    },
-    async start(
-      windowId: number,
-      context: WebRemoteControlContext,
-    ): Promise<WebRemoteControlStartResult> {
       clearStartAuthorizationsForWindow(windowId);
       dependencies.featureGate.assertEnabled();
-      startupRestoreClaimed = true;
       const stopped = stopWindowRuntime(windowId, "restart");
       const controller = new AbortController();
       const lifecycle: WindowControlLifecycle = { controller };
@@ -1893,7 +1888,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         let deviceSid = "";
         let runtime: WindowControlRuntime;
         let readySettled = false;
-        let persistEnabled: Promise<void> | undefined;
         const readyPromise = new Promise<void>((resolve, reject) => {
           const finish = (error?: Error) => {
             if (readySettled) return;
@@ -1945,20 +1939,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
               }
               mapTransportState(runtime, state);
               if (state === "waiting_terminal" || state === "paired") {
-                // 首个调用超时不撤销后台恢复；首次真正 ready 时仍须保存启用意图。
-                persistEnabled ??= dependencies.startupRestoreStorageProvider.save({
-                  workspacePath: context.workspacePath,
-                  workspaceIdentity: context.workspaceIdentity,
-                  initialTaskId: context.initialTaskId,
-                });
-                void persistEnabled.then(
-                  () => finish(),
-                  (error: unknown) => {
-                    finish(error instanceof Error ? error : new Error(String(error)));
-                    if (runtimes.get(windowId) === runtime)
-                      void stopWindowRuntime(windowId, "startup-restore-persist-failed");
-                  },
-                );
+                finish();
               }
               if (state === "kicked") finish(new Error("session-conflict"));
             },
@@ -2021,6 +2002,9 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         });
         await readyPromise;
         assertActive();
+        if (runtime!.status === "error") throw new Error("远程连接已断开");
+        notificationOwners.add(windowId);
+        notificationConnection.start();
         return {
           status: runtime!.status === "active" ? "active" : "running",
           sessionId: deviceSid,
@@ -2039,15 +2023,16 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
           error.reason === "auth-required"
         ) {
           requireAuthentication(windowId);
+        } else if (windowLifecycles.get(windowId) === lifecycle) {
+          // 启动超时或失败后，不能在用户看到错误时继续后台配对。
+          await stopWindowRuntime(windowId, "start-failed");
         }
         throw error;
       }
     },
 
     async stop(windowId: number): Promise<void> {
-      lifecycleRevision += 1;
       authNotificationRevision += 1;
-      startupRestoreClaimed = true;
       authRequiredWindows.delete(windowId);
       clearStartAuthorizationsForWindow(windowId);
       // Bugfix: 清除自动恢复设置需要写磁盘，失败时不能阻止用户关闭当前远控连接。
@@ -2060,7 +2045,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       clearStartAuthorizationsForWindow(windowId);
       if (reason === "endpoint-changed") notificationConnection.invalidate();
       await stopWindowRuntime(windowId, reason);
-      if (reason === "endpoint-changed") void notificationConnection.refresh();
     },
 
     async notifyAuthStateChanged(
@@ -2076,8 +2060,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
           requireAuthentication(windowId);
           return;
         }
-        // 只刷新通知资格；身份是否变化由 MobilePushConnection 判定，同账号重复通知不清 owner。
-        void notificationConnection.refresh({ restart: true });
         const endpointOrigin = new URL(endpointUrls?.origin ?? dependencies.mobileRemoteControlUrl)
           .origin;
         const staleWindows = [...windowLifecycles].filter(
@@ -2087,8 +2069,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
               lifecycle.identity.endpointOrigin !== endpointOrigin),
         );
         if (staleWindows.length > 0) {
-          lifecycleRevision += 1;
-          startupRestoreClaimed = false;
           // 先同步撤销所有旧代再等待；已认证 socket 不会重新验证 JWT，不能只等下一次取 token。
           await Promise.all(
             staleWindows.map(([id]) => {
@@ -2101,15 +2081,10 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         for (const id of authRequiredWindows)
           dependencies.onStatusChanged?.(id, { status: "idle" });
         authRequiredWindows.clear();
-        for (const [candidateWindowId, contexts] of availableWorkspacesByWindowId) {
-          if (await this.restorePreviouslyEnabled(candidateWindowId, contexts)) break;
-          if (revision !== authNotificationRevision) return;
-        }
+        if (notificationOwners.size) void notificationConnection.refresh({ restart: true });
         return;
       }
-      notificationConnection.invalidate();
-      lifecycleRevision += 1;
-      startupRestoreClaimed = false;
+      notificationConnection.dispose();
       const windowIds = new Set([
         windowId,
         ...availableWorkspacesByWindowId.keys(),
@@ -2137,66 +2112,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
           kind: candidate.workspaceIdentity || candidate.remoteSessionId ? "remote" : "local",
         })),
       );
-      // 401/登出后只有登录通知能解除门禁，workspace 同步不能重试失效 JWT。
-      if (startupRestoreClaimed || runtimes.has(windowId) || authRequiredWindows.has(windowId))
-        return false;
-      const revision = lifecycleRevision;
-      const persistedContext = await dependencies.startupRestoreStorageProvider
-        .load()
-        .catch((error) => {
-          dependencies.logger.warn(
-            "[web-remote-control] load startup restore context failed",
-            error,
-          );
-          return undefined;
-        });
-      if (revision !== lifecycleRevision || startupRestoreClaimed || !persistedContext) {
-        return false;
-      }
-
-      const persistedWorkspaceKey = resolveWebRemoteControlWorkspaceKey(persistedContext);
-      const isPersistedTarget = (candidate: WebRemoteControlWorkspaceTarget) =>
-        resolveWebRemoteControlWorkspaceKey(candidate) === persistedWorkspaceKey;
-      // 磁盘读取期间可能发生 tab 关闭或远端重连，只能消费最新完整快照。
-      const windowWorkspaces = availableWorkspacesByWindowId.get(windowId) ?? [];
-      const persistedTarget = windowWorkspaces.find(isPersistedTarget);
-      // Bugfix：启动只恢复上次激活的工作区，上次启用目标常不在窗口里，远端目标也可能还没重连。
-      // 旧逻辑把“目标在窗口里且已连接”当作恢复门槛，不满足就静默跳过，设备一直离线。
-      // 上次启用目标只用于手机初始定位：在本窗口就用它，否则用本窗口首个可 bridge 的工作区。
-      // 目标在其他窗口时交给那个窗口，保持原窗口归属；窗口没有工作区时等待下一次同步。
-      const ownedByOtherWindow = [...availableWorkspacesByWindowId].some(
-        ([id, workspaces]) => id !== windowId && workspaces.some(isPersistedTarget),
-      );
-      const currentContext =
-        persistedTarget ??
-        (ownedByOtherWindow
-          ? undefined
-          : (windowWorkspaces.find(isBridgeableRemoteTarget) ?? windowWorkspaces[0]));
-      if (!currentContext) {
-        return false;
-      }
-
-      startupRestoreClaimed = true;
-      dependencies.logger.info(
-        `[web-remote-control] restoring previous enabled state window=${windowId} target=${persistedTarget ? "saved" : "window"} workspace=${currentContext.workspacePath} remoteSession=${currentContext.remoteSessionId ?? "none"}`,
-      );
-      try {
-        await this.start(windowId, {
-          workspacePath: currentContext.workspacePath,
-          workspaceIdentity: currentContext.workspaceIdentity,
-          remoteSessionId: currentContext.remoteSessionId,
-          // 任务只属于上次启用目标；换成窗口里的其他工作区时不能带过去。
-          initialTaskId: persistedTarget ? persistedContext.initialTaskId : undefined,
-        });
-        return true;
-      } catch (error) {
-        if (revision === lifecycleRevision) startupRestoreClaimed = false;
-        dependencies.logger.warn(
-          "[web-remote-control] restore previous enabled state failed",
-          error,
-        );
-        return false;
-      }
+      // 只同步候选工作区，不根据上次状态或重新登录自动开启远程访问。
+      return false;
     },
 
     /** 找到可拉日志的已配对连接：优先指定窗口，否则任一已配对窗口。 */
@@ -2313,7 +2230,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     },
 
     async disposeWindow(windowId: number): Promise<void> {
-      lifecycleRevision += 1;
       authRequiredWindows.delete(windowId);
       clearStartAuthorizationsForWindow(windowId);
       await stopWindowRuntime(windowId, "window-disposed");

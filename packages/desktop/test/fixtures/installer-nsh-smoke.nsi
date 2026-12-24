@@ -17,7 +17,11 @@ SilentInstall silent
 !define APP_DESCRIPTION "ZCode NSIS smoke fixture"
 !define APP_FILENAME "ZCode"
 !define APP_EXECUTABLE_FILENAME "ZCode.exe"
-!define APP_ID "dev.zcode.installer-nsh-smoke"
+!ifdef COMPILE_PRODUCTION_MACROS
+  !define APP_ID "dev.zcode.app"
+!else
+  !define APP_ID "dev.zcode.installer-nsh-smoke"
+!endif
 !define UNINSTALL_REGISTRY_KEY "Software\\ZCodeInstallerSmoke\\{7C2A992D-72BB-4F8C-8DF0-0EA8A7B1F1C3}"
 ; This fixture invokes the cleanup macro from a normal section; electron-builder's real uninstaller uses un.*.
 !ifdef BUILD_UNINSTALLER
@@ -56,7 +60,52 @@ Var keepShortcuts
   FunctionEnd
 !endif
 
+!ifdef COMPILE_PRODUCTION_MACROS
+  !ifndef BUILD_UNINSTALLER
+    !include "${__FILEDIR__}\in-place-upgrade.nsi"
+  !endif
+!endif
+
+!ifdef ISOLATED_UPGRADE_PACKAGE
+  ; 仅在测试生成的目录内执行正式的目录识别、占用检测和 7z 覆盖，不运行注册或快捷方式逻辑。
+  !define PRODUCT_NAME "ZCode fixture"
+  !include "${ISOLATED_EXTRACT_TEMPLATE}"
+  LangString appCannotBeClosed 1033 "Cannot copy fixture files"
+  Section
+    ; 用夹具自身模拟正在运行的旧版映像；只等本测试的释放信号，超时自行退出。
+    ${If} $EXEFILE == "ZCode.exe"
+      StrCpy $9 200
+      ${DoWhile} $9 > 0
+        ${If} ${FileExists} "$EXEDIR\..\release.marker"
+          SetErrorLevel 0
+          Quit
+        ${EndIf}
+        Sleep 50
+        IntOp $9 $9 - 1
+      ${Loop}
+      SetErrorLevel 8
+      Quit
+    ${EndIf}
+    StrCpy $INSTDIR "$EXEDIR\旧版本 测试"
+    IfFileExists "$EXEDIR\fixture.marker" +3
+      SetErrorLevel 9
+      Quit
+    Call VerifyFolderPage
+    ${If} ${FileExists} "$EXEDIR\lock.marker"
+      FileOpen $8 "$INSTDIR\resources\app.asar" r
+    ${EndIf}
+    !insertmacro ZCodePrepareInstallTarget
+    SetOutPath "$INSTDIR"
+    !insertmacro extractUsing7za "${ISOLATED_UPGRADE_PACKAGE}"
+    SetErrorLevel 0
+  SectionEnd
+!else
 Section
+  !ifdef COMPILE_PRODUCTION_MACROS
+    !ifndef BUILD_UNINSTALLER
+      !insertmacro CompileInPlaceUpgrade
+    !endif
+  !endif
   SetOutPath "$INSTDIR"
   File /oname=ZCode.exe "${FIXTURE_EXE}"
   StrCpy $appExe "$INSTDIR\ZCode.exe"
@@ -89,8 +138,10 @@ Section
     !insertmacro customInit
     ; The real electron-builder template invokes these hooks at the same points.
     !insertmacro customInstallSectionStarted
-    !insertmacro customInstallCleanupStarted
-    !insertmacro customInstallCleanupCompleted
+    !ifmacrondef ZCodePrepareInstallTarget
+      !insertmacro customInstallCleanupStarted
+      !insertmacro customInstallCleanupCompleted
+    !endif
     !insertmacro customInstallExtractStarted
     !insertmacro customInstallExtractCompleted
     !insertmacro customInstallShortcutsStarted
@@ -115,3 +166,4 @@ Section
   DeleteRegKey HKCU "Software\ZCodeInstallerSmoke"
 
 SectionEnd
+!endif

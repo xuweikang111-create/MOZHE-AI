@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { cpus, homedir, totalmem } from "node:os";
+import { recommendedPerformanceMode } from "@zcode/shared";
 import { join } from "node:path";
 
 export interface ModRetrySettings {
@@ -44,23 +45,20 @@ export function readModSettings(homePath: string = homedir()): ModSettings {
   }
 }
 
-/** 低配置模式判定：环境变量优先，其次 mod-settings.json，最后按物理内存自动判断。 */
-export function resolveLowSpecMode(
-  env: NodeJS.ProcessEnv = process.env,
-  homePath: string = homedir(),
-): boolean {
-  const envFlag = env.ZCODE_MOD_LOW_SPEC?.trim();
-  if (envFlag === "1" || envFlag === "true") return true;
-  if (envFlag === "0" || envFlag === "false") return false;
-
-  const setting = readModSettings(homePath).lowSpecMode;
-  if (setting === true) return true;
-  if (setting === false) return false;
-
-  // auto：物理内存 <= 8GB 或 CPU 核心数 <= 4 时开启低配置模式。
+export function resolvePerformanceMode(settings: ModSettings, env = process.env) {
+  const flag = env.ZCODE_MOD_LOW_SPEC?.trim();
+  if (flag === "0" || flag === "false") return "smooth";
+  if (flag === "1" || flag === "true") return env.ZCODE_MOD_MINIMAL === "1" ? "minimal" : "low";
+  const mode = settings.performanceMode;
+  if (mode === "minimal" || mode === "low" || mode === "smooth") return mode;
+  if (!mode && typeof settings.lowSpecMode === "boolean") return settings.lowSpecMode ? "low" : "smooth";
   try {
-    return totalmem() <= 8 * 1024 ** 3 || cpus().length <= 4;
+    return recommendedPerformanceMode(totalmem(), cpus().length);
   } catch {
-    return false;
+    return "low";
   }
+}
+
+export function resolveLowSpecMode(env: NodeJS.ProcessEnv = process.env, homePath = homedir()): boolean {
+  return resolvePerformanceMode(readModSettings(homePath), env) !== "smooth";
 }

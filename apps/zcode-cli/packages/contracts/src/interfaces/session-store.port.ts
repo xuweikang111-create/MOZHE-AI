@@ -1171,6 +1171,8 @@ export interface TaskUsageQueryInput {
 
 export interface TaskUsageQueryResult {
   sessionID: SessionId;
+  /** 按请求累计，与用量统计同口径。totalTokens 仍用于按输入增量计算的任务预算。 */
+  requestTotalTokens?: number;
   totalTokens: number;
   inputTokens: number;
   outputTokens: number;

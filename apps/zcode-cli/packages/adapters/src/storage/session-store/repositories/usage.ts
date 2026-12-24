@@ -599,6 +599,7 @@ export async function queryTaskUsage(
   }>;
 
   let totalTokens = 0;
+  let requestTotalTokens = 0;
   let inputTokens = 0;
   let outputTokens = 0;
   let reasoningTokens = 0;
@@ -624,6 +625,8 @@ export async function queryTaskUsage(
     const nonInputTokens = Math.max(0, rawTotalTokens - inputSideTokens);
     const rowOutputTokens = Number(row.outputTokens ?? 0);
     const rowReasoningTokens = Number(row.reasoningTokens ?? 0);
+    // 与 queryAppUsage 的 SUM(computed_total_tokens) 一致，缓存和推理均已包含在内。
+    requestTotalTokens += Number(row.computedTotalTokens);
     totalTokens += incrementalInputTokens + nonInputTokens;
     inputTokens += incrementalInputTokens;
     outputTokens += rowOutputTokens;
@@ -640,6 +643,7 @@ export async function queryTaskUsage(
   return {
     sessionID: input.sessionID,
     totalTokens,
+    requestTotalTokens,
     inputTokens,
     outputTokens,
     reasoningTokens,

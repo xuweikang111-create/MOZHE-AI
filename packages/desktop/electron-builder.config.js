@@ -53,6 +53,7 @@ import { replaceAppAsarFromStaging } from "./scripts/app-asar-repack.mjs";
 import {
   patchNsisInstallSectionFile,
   patchNsisInstallUtilFile,
+  patchUpgradeTemplateFile,
   restoreNsisInstallSectionFileSync,
 } from "./scripts/patch-nsis-install-section.mjs";
 
@@ -738,6 +739,9 @@ export default {
           originalSource: utilPatch.originalSource,
         });
       });
+    }
+    for (const name of ["multiUser.nsh", "assistedInstaller.nsh", "include/extractAppPackage.nsh"]) {
+      await patchUpgradeTemplateFile(resolve(dirname(nsisInstallSectionPath), name), name);
     }
     nsisInstallSectionPatched = true;
   },

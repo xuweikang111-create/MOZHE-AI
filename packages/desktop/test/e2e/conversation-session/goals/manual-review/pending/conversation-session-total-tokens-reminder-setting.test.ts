@@ -40,7 +40,7 @@ type Request = { messages: Message[]; system?: unknown };
 const TAG = "<total_tokens>";
 const LINE = "<total_tokens>15000000 tokens left</total_tokens>";
 // 关闭时默认 system 的动态段以 `# Memory, notes and feedback` 段结尾；打开时其后再跟预算行。
-const SYSTEM_END = "work from the context, not intermediate files.";
+const SYSTEM_END = "除非用户要求，不生成额外的计划或分析文件。";
 
 describe("TT token 预算提醒设置开关", () => {
   before(async () => {

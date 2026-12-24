@@ -26,6 +26,7 @@ type CompactSummaryModelRequest = {
   toolSearchEnabled?: boolean;
   abortSignal?: AbortSignal;
   maxOutputTokens?: number;
+  reasoningLevel?: string;
   messages: Parameters<Model["generateText"]>[0]["messages"];
   modelCall?: ModelInvocationContext["modelCall"];
   metadata?: ModelInvocationContext["metadata"];
@@ -320,8 +321,13 @@ function cleanRequest(request: CompactSummaryModelRequest) {
     tools: request.tools,
     toolSearchEnabled: request.toolSearchEnabled,
     abortSignal: request.abortSignal,
-    ...(request.maxOutputTokens !== undefined
-      ? { options: { maxOutputTokens: request.maxOutputTokens } }
+    ...(request.maxOutputTokens !== undefined || request.reasoningLevel !== undefined
+      ? {
+          options: {
+            ...(request.maxOutputTokens !== undefined ? { maxOutputTokens: request.maxOutputTokens } : {}),
+            ...(request.reasoningLevel !== undefined ? { reasoningLevel: request.reasoningLevel } : {}),
+          },
+        }
       : {}),
   };
 }
@@ -341,6 +347,10 @@ function isCompactSummarySetupFailure(error: unknown): boolean {
   const errorRecord = asRecord(error);
   const context = asRecord(errorRecord?.context);
   const streamFailurePhase = context?.streamFailurePhase;
+  // 请求预算耗尽后不得再走 HTTP。响应体中途断开且未提交时，保留一次兼容回退。
+  if (typeof context?.attempt === "number" && typeof context.maxAttempts === "number" &&
+      context.maxAttempts > 0 && context.attempt >= context.maxAttempts) return true;
+  if (context?.httpResponseStatus !== 404 && context?.retryable === false) return true;
   if (streamFailurePhase === "response_body") {
     return false;
   }

@@ -206,7 +206,8 @@ export const ModUsageBar = memo(function ModUsageBar({
       stop.push(
         schedule(async () => {
           const result = await zcodeAgentService.getTaskTokenUsage(target);
-          if (active) setTokens(result.totalTokens);
+          // 与今日、本月一样累加每次请求；旧 Agent 只有去重增量，不能冒充累计用量。
+          if (active) setTokens(result.requestTotalTokens ?? null);
         }, 12_000 * scale),
       );
     }

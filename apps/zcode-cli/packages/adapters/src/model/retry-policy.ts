@@ -1,6 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { readNetworkSettings } from "./relay-routing.js";
 
 export interface AiSdkModelRetryOptions {
   maxAttempts?: number;
@@ -91,15 +89,7 @@ export function resolveAiSdkModelRetryOptions(
 /** 读取 ~/.zcode/v2/mod-settings.json 的 retry 段（可选扩展配置）。 */
 function readRetryOptionsFromModSettings(env: EnvRecord): AiSdkModelRetryOptions {
   try {
-    const home = env.ZCODE_HOME?.trim();
-    const file = home
-      ? join(home, "v2", "mod-settings.json")
-      : join(homedir(), ".zcode", "v2", "mod-settings.json");
-    if (!existsSync(file)) return {};
-    const parsed = JSON.parse(readFileSync(file, "utf-8")) as {
-      retry?: Record<string, unknown>;
-    };
-    const retry = parsed?.retry;
+    const retry = readNetworkSettings(env.ZCODE_HOME)?.retry;
     if (!retry || typeof retry !== "object") return {};
     const maxRetries = parseNonNegativeIntegerValue(retry.maxRetries);
     return {

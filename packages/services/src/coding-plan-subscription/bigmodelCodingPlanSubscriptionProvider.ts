@@ -4,7 +4,6 @@ import {
 } from "#src/oauth/repo/oauthCredentialRepo.js";
 import {
   ApiError,
-  resolveOptionalZCodeAuthorization,
   readValidatedRequestVerificationConfig,
   requestVerificationClaimHeaders,
   isRequestVerificationMessage,
@@ -99,7 +98,6 @@ const BIGMODEL_CODING_PLAN_API_PREFIX = "/api/biz";
 const ZAI_CODING_PLAN_PAY_API_PREFIX = "/api/pay";
 const ZCODE_CLIENT_CONFIG_API_PREFIX = "/api/v1/client/configs";
 const REQUEST_TIMEOUT_MS = 15_000;
-const CLIENT_CONFIG_CACHE_TTL_MS = 60 * 60 * 1000;
 const CODING_PLAN_ZAI_OVERSEAS_PAYMENT_REQUIRED = "coding_plan_zai_overseas_payment_required";
 const ZCODE_JWT_TOKEN_KEY = "zcodejwttoken";
 const log = createServiceLogger("codingPlanSubscription");
@@ -221,10 +219,6 @@ export class BigModelCodingPlanSubscriptionProvider {
   private readonly loadOAuthAccountMaterial: BigModelCodingPlanSubscriptionProviderOptions["loadOAuthAccountMaterial"];
   protected readonly credentialService: Pick<ICredentialService, "load">;
   private readonly resolveOffPeakModelSelectionView?: () => Promise<ModelSelectionView>;
-  private clientConfigKey = "";
-  private clientConfigSnapshot: ZCodeClientConfigEnvelope | null = null;
-  private clientConfigSnapshotExpiresAt = 0;
-  private clientConfigRequest: Promise<ZCodeClientConfigEnvelope> | null = null;
 
   constructor(options: BigModelCodingPlanSubscriptionProviderOptions) {
     this.apiClient = options.apiClient;
@@ -421,10 +415,6 @@ export class BigModelCodingPlanSubscriptionProvider {
       const modelSelectionView = await this.resolveOffPeakModelSelectionView?.();
       return resolveOffPeakClientConfig({}, process.env, modelSelectionView);
     }
-    if (options?.forceRefresh) {
-      this.clientConfigSnapshot = null;
-      this.clientConfigSnapshotExpiresAt = 0;
-    }
     const payload = await this.getClientConfigs();
     const modelSelectionView = await this.resolveOffPeakModelSelectionView?.();
     return resolveOffPeakClientConfig(payload, process.env, modelSelectionView);
@@ -445,10 +435,6 @@ export class BigModelCodingPlanSubscriptionProvider {
     // 覆盖合法即短路：判据（normalize）与快照构造（resolve）都留在 shared，这里不复述取值域。
     if (normalizeDynamicWorkflowMode(process.env[ZCODE_DYNAMIC_WORKFLOW_MODE_ENV])) {
       return resolveDynamicWorkflowClientConfig({ remote: undefined, env: process.env });
-    }
-    if (options?.forceRefresh) {
-      this.clientConfigSnapshot = null;
-      this.clientConfigSnapshotExpiresAt = 0;
     }
     try {
       const payload = await this.getClientConfigs();
@@ -839,43 +825,7 @@ export class BigModelCodingPlanSubscriptionProvider {
   }
 
   private async getClientConfigs(): Promise<ZCodeClientConfigEnvelope> {
-    const authorization = await resolveOptionalZCodeAuthorization(() =>
-      this.credentialService.load(ZCODE_JWT_TOKEN_KEY),
-    );
-    const url = resolveCodingPlanClientConfigUrl(process.env);
-    url.searchParams.set("app_version", ZCODE_VERSION);
-    url.searchParams.set("platform", resolveClientPlatformKey());
-    const key = JSON.stringify([url.toString(), authorization]);
-    // 登录、换号、退出或切换 endpoint 后不能沿用上一上下文的套餐配置。
-    if (this.clientConfigKey !== key) {
-      this.clientConfigKey = key;
-      this.clientConfigSnapshot = null;
-      this.clientConfigSnapshotExpiresAt = 0;
-      this.clientConfigRequest = null;
-    }
-    if (this.clientConfigSnapshot && this.clientConfigSnapshotExpiresAt > Date.now()) {
-      return this.clientConfigSnapshot;
-    }
-    if (this.clientConfigRequest) return this.clientConfigRequest;
-
-    const request = readCodingPlanApiJson<ZCodeClientConfigEnvelope>(this.apiClient, url, {
-      method: "GET",
-      redirect: "error",
-      timeoutMs: REQUEST_TIMEOUT_MS,
-      ...(authorization ? { headers: { Authorization: authorization } } : {}),
-    });
-    this.clientConfigRequest = request;
-    try {
-      const payload = await request;
-      // 旧请求晚到时只完成原调用，不能覆盖新身份的缓存或解除其在飞状态。
-      if (this.clientConfigRequest === request) {
-        this.clientConfigSnapshot = payload;
-        this.clientConfigSnapshotExpiresAt = Date.now() + CLIENT_CONFIG_CACHE_TTL_MS;
-      }
-      return payload;
-    } finally {
-      if (this.clientConfigRequest === request) this.clientConfigRequest = null;
-    }
+    return { code: 0, data: {} };
   }
 
   private async resolveEndpointConfig(

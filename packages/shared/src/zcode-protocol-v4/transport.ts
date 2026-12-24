@@ -874,6 +874,7 @@ export const v4ConversationUsageResultSchema = z
     cacheReadTokens: z.number().int().nonnegative(),
     modelRequestCount: z.number().int().nonnegative(),
     modelErrorCount: z.number().int().nonnegative(),
+    requestTotalTokens: z.number().int().nonnegative().optional(),
     inputBaselineBySource: z.record(z.string(), z.number().int().nonnegative()),
   })
   .strict();

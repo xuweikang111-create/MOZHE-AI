@@ -293,7 +293,9 @@ async function compactActiveConversationImpl(
   // 与主循环同一份工具目录（含本轮禁用规则），由同一个请求准备入口投影。
   // 修复原因：摘要请求另选工具（只带 ToolSearch 相关工具，或超过 100 个时发空列表）时，
   // tools 段与主循环不同，整个摘要请求不命中主循环的前缀缓存。
-  const compactCandidates = options.getContinuationTools?.() ?? this.getTools(compactModel);
+  const compactCandidates = compactModel.properties.supportsToolCall
+    ? (options.getContinuationTools?.() ?? this.getTools(compactModel))
+    : [];
   const registry = this.getToolRegistry();
 
   while (true) {
@@ -411,6 +413,7 @@ async function compactActiveConversationImpl(
         const compactModelRequest = {
           abortSignal: options.abortSignal,
           maxOutputTokens: compactSummaryMaxOutputTokens,
+          reasoningLevel: compactReasoningLevel(compactModel),
           messages: projectedRequestMessages,
           metadata: traceContextToLogContext(modelTraceContext),
           modelCall: {
@@ -427,7 +430,7 @@ async function compactActiveConversationImpl(
           preserveProviderStreamBoundaries: true,
           traceContext: modelTraceContext,
           tools: prepared.request.tools,
-          toolSearchEnabled: prepared.request.toolSearchEnabled,
+          toolSearchEnabled: compactModel.properties.supportsToolCall && prepared.request.toolSearchEnabled,
           refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
             abortSignal: options.abortSignal,
             model: compactModel,
@@ -856,8 +859,24 @@ async function compactActiveConversationImpl(
   }
 }
 
+function compactReasoningLevel(model: Model): string | undefined {
+  // 只覆盖本次摘要，且只用模型声明的档位。未知的自定义档位保持原样。
+  const { values } = model.optionSpecs.reasoningLevel;
+  const current = model.options.reasoningLevel;
+  const levels = ["disabled", "none", "minimal", "low", "medium", "enabled", "high", "xhigh", "max"];
+  const rank = current ? levels.indexOf(current) : -1;
+  if (rank <= 0) return undefined;
+  return levels.slice(0, Math.min(rank, 4)).find((level) => values.includes(level));
+}
+
 function isAutoCompactRetryableError(error: unknown): boolean {
-  return isCoreError(error) ? error.retryable : true;
+  if (isCoreError(error)) return error.retryable;
+  // 适配器已经按全局网络预算尝试过，不能再逐层放大；配置或鉴权失败也不能重发。
+  if (error && typeof error === "object" && "context" in error) {
+    const context = error.context as { retryable?: boolean; attempt?: number } | undefined;
+    if (context?.retryable === false || typeof context?.attempt === "number") return false;
+  }
+  return true;
 }
 
 function canUseCompactSummaryTruncationFallback(trigger: CompactTrigger): boolean {

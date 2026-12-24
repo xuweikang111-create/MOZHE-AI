@@ -263,6 +263,10 @@ export function isProxyFailure(code?: string): boolean {
 export function isNetworkFailure(code?: string): boolean {
   const normalized = code?.toUpperCase();
   return (
+    normalized === "EPIPE" ||
+    normalized === "ENETDOWN" ||
+    normalized === "ENETRESET" ||
+    normalized === "ECONNABORTED" ||
     normalized === "ECONNRESET" ||
     normalized === "ECONNREFUSED" ||
     normalized === "EAI_AGAIN" ||

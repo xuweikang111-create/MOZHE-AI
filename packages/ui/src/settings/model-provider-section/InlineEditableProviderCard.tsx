@@ -27,6 +27,7 @@ import {
 import { resolveModelProviderDisplayName } from "./constants.js";
 import { RelayLoginCard } from "./RelayLoginCard.js";
 import { ProviderDiscovery } from "./ProviderDiscovery.js";
+import { ProviderRuntimeOptions } from "./ProviderRuntimeOptions.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
 import { MODEL_PROVIDER_TEXT_IDLE_TRIGGER_MS, useIdleTrigger } from "./useIdleTrigger.js";
 import { useOptimisticReorder } from "./useOptimisticReorder.js";
@@ -864,6 +865,10 @@ export function InlineEditableProviderCard({
             auto={autoDiscovery}
             models={models}
           />
+        )}
+        {provider.config.access?.type === "api-key" && (
+          <ProviderRuntimeOptions key={`runtime:${provider.providerId}`} providerId={provider.providerId}
+            isRelay={!!isRelay} models={models} />
         )}
         {isRelay ? (
           <RelayLoginCard key={provider.providerId} providerId={provider.providerId} models={models} onTest={handleTestModel} />

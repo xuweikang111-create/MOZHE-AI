@@ -435,9 +435,11 @@
   Var ZCodeInstallerLogPath
   Var ZCodeInstallerLogUnavailable
   Var ZCodeInstallerProcessRole
-  Var ZCodeUninstallerDetailsUnavailable
-  Var ZCodeLastCleanupFailure
-  Var ZCodePreviousUninstallerSupportsManifest
+  !if "${APP_ID}" != "dev.zcode.app"
+    Var ZCodeUninstallerDetailsUnavailable
+    Var ZCodeLastCleanupFailure
+    Var ZCodePreviousUninstallerSupportsManifest
+  !endif
 
   ; 详情面板和文件日志共用同一条阶段事件，避免静默安装丢失关键上下文。
   !macro ZCodeReportInstallerStage MESSAGE
@@ -482,6 +484,7 @@
       Pop $R9
   FunctionEnd
 
+  !if "${APP_ID}" != "dev.zcode.app"
   Function ZCodeResetUninstallerLog
     StrCpy $ZCodeUninstallerDetailsUnavailable ""
     ClearErrors
@@ -522,9 +525,15 @@
       Pop $R0
   FunctionEnd
 
+  !endif
+
   !macro preInit
     Call ZCodeInitializeInstallerLog
   !macroend
+
+  !if "${APP_ID}" == "dev.zcode.app"
+    !include "${__FILEDIR__}\in-place-upgrade.nsh"
+  !endif
 
   !macro customInit
     IfSilent zcodeInstallerInitSilent zcodeInstallerInitInteractive
@@ -568,6 +577,7 @@
     !insertmacro ZCodeReportInstallerStage "shortcuts-completed"
   !macroend
 
+  !ifmacrondef ZCodePrepareInstallTarget
   Function ZCodeDetectPreviousUninstallerCapabilities
     StrCpy $ZCodePreviousUninstallerSupportsManifest "0"
     ; manifest 是卸载器能力标记：存在即表示旧卸载器会按清单选择性删除。
@@ -582,6 +592,7 @@
 
     zcodePreviousUninstallerCapabilityDone:
   FunctionEnd
+  !endif
 
   !macro ZCodeCleanupErrorMessage CHINESE ENGLISH
     ${If} $LANGUAGE == 2052
@@ -591,15 +602,17 @@
     ${EndIf}
   !macroend
 
-  Var ZCodeCleanupSource
-  Var ZCodeCleanupBackup
-  Var ZCodeCleanupMode
-  Var ZCodeCleanupFailed
-  Var ZCodeCleanupManifest
-  Var ZCodeCleanupManifestHasSelf
+  !ifmacrondef ZCodePrepareInstallTarget
+    Var ZCodeCleanupSource
+    Var ZCodeCleanupBackup
+    Var ZCodeCleanupMode
+    Var ZCodeCleanupFailed
+    Var ZCodeCleanupManifest
+    Var ZCodeCleanupManifestHasSelf
+  !endif
 
   ; 修复原因：PowerShell 或 Add-Type 被禁用时不能阻断已退出应用的更新；随包 helper 按路径验证句柄。
-  !macro ZCodeStopPreviousInstallProcesses
+  !macro ZCodeStopInstallProcesses PATH
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     ; CR-01 修复原因：普通 NSIS 只有 APP_64/APP_ARM64（压缩包路径），没有 APP_DIR_*；
@@ -608,16 +621,21 @@
       !error "Installer process helper requires ZCODE_INSTALLER_PROCESS_HELPER or generated define"
     !endif
     File /oname=zcode-installer-process-helper.exe "${ZCODE_INSTALLER_PROCESS_HELPER}"
-    nsExec::ExecToStack /TIMEOUT=30000 `"$PLUGINSDIR\zcode-installer-process-helper.exe" "$installationDir\${APP_EXECUTABLE_FILENAME}"`
+    nsExec::ExecToStack /TIMEOUT=30000 `"$PLUGINSDIR\zcode-installer-process-helper.exe" "${PATH}\${APP_EXECUTABLE_FILENAME}"`
     Pop $R1
     Pop $R2
     StrCmp $R1 "0" zcodePreviousProcessesStopped
-    !insertmacro ZCodeReportInstallerStage "process-cleanup-failed exit-code=$R1 install-dir=$installationDir details=$R2"
+    !insertmacro ZCodeReportInstallerStage "process-cleanup-failed exit-code=$R1 install-dir=${PATH} details=$R2"
     !insertmacro ZCodeCleanupErrorMessage "无法验证或关闭旧版本进程，安装已停止。请关闭 ZCode 后重试。进程信息：$R2" "Cannot verify or close previous-version processes. Setup stopped. Close ZCode and retry. Process details: $R2"
     SetErrorLevel 2
     Quit
     zcodePreviousProcessesStopped:
-      !insertmacro ZCodeReportInstallerStage "process-cleanup-completed install-dir=$installationDir details=$R2"
+      !insertmacro ZCodeReportInstallerStage "process-cleanup-completed install-dir=${PATH} details=$R2"
+  !macroend
+
+  !ifmacrondef ZCodePrepareInstallTarget
+  !macro ZCodeStopPreviousInstallProcesses
+    !insertmacro ZCodeStopInstallProcesses "$installationDir"
   !macroend
 
   ; 旧卸载器已删除的文件不会自行恢复。新安装器在调用旧代码前尽力保存受管文件，
@@ -928,13 +946,16 @@
     ; 复用同一诊断，避免同一个清理失败因注册表根键不同又退回默认文案。
     !insertmacro customUnInstallCheck
   !macroend
+  !endif
 !endif
 
 !define ZCODE_INSTALL_DIR_BACK_BUTTON_WIDTH 180
 
 !macro customHeader
   !ifndef BUILD_UNINSTALLER
-    !insertmacro ZCodeDefineCleanupSnapshot
+    !ifmacrodef ZCodeDefineCleanupSnapshot
+      !insertmacro ZCodeDefineCleanupSnapshot
+    !endif
     ; 修复原因：异步生成的 header 可能先 include 本文件，再注册 UAC 插件目录。
     ; 在 customHeader 展开函数，确保插件已注册；preInit 仍调用同一函数和真实 UAC 判据。
     Function ZCodeInitializeInstallerLog
@@ -1092,27 +1113,48 @@
     Push $0
     Push $1
 
+    Push $2
+    Push $3
+    StrCpy $R2 "$R9"
+    ; 不跟随目录链接；仅允许首次安装时目标尚不存在，不能把拒绝访问当作空目录。
+    System::Call 'kernel32::GetFileAttributesW(w "$R9") i.r2 ?e'
+    Pop $3
+    ${If} $2 == -1
+      ${If} $3 == 2
+      ${OrIf} $3 == 3
+        StrCpy $R2 ""
+      ${EndIf}
+      Goto zcodeFindNestedDataDirDone
+    ${EndIf}
+    IntOp $2 $2 & 0x410
+    StrCmp $2 16 0 zcodeFindNestedDataDirDone
+    ${GetFileName} "$R9" $1
+    StrCmp $1 ".zcode" zcodeFindNestedDataDirDone
+    ClearErrors
+    FindFirst $0 $1 "$R9\*"
+    IfErrors zcodeFindNestedDataDirDone
     StrCpy $R2 ""
-
-    IfFileExists "$R9\.zcode\*.*" 0 +2
-      StrCpy $R2 "$R9\.zcode"
-    StrCmp $R2 "" 0 zcodeFindNestedDataDirDone
-    IfFileExists "$R9\.zcode" 0 zcodeFindNestedDataDirListChildren
-      StrCpy $R2 "$R9\.zcode"
-    StrCmp $R2 "" 0 zcodeFindNestedDataDirDone
-
-    zcodeFindNestedDataDirListChildren:
-      FindFirst $0 $1 "$R9\*"
-      IfErrors zcodeFindNestedDataDirDone
 
     zcodeFindNestedDataDirNext:
       StrCmp $1 "" zcodeFindNestedDataDirClose
       StrCmp $1 "." zcodeFindNestedDataDirContinue
       StrCmp $1 ".." zcodeFindNestedDataDirContinue
-      IfFileExists "$R9\$1\*.*" 0 zcodeFindNestedDataDirContinue
-        Push "$R9\$1"
-        Call ZCodeFindNestedDataDir
-        StrCmp $R2 "" zcodeFindNestedDataDirContinue zcodeFindNestedDataDirClose
+      StrCpy $R2 "$R9\$1"
+      StrCmp $1 ".zcode" zcodeFindNestedDataDirClose
+      StrLen $2 $R9
+      StrLen $3 $1
+      IntOp $2 $2 + $3
+      IntOp $2 $2 + 2
+      IntCmp $2 ${NSIS_MAX_STRLEN} zcodeFindNestedDataDirClose 0 zcodeFindNestedDataDirClose
+      System::Call 'kernel32::GetFileAttributesW(w "$R2") i.r2'
+      IntOp $3 $2 & 0x400
+      StrCmp $3 0 0 zcodeFindNestedDataDirClose
+      IntOp $2 $2 & 0x10
+      StrCpy $R2 ""
+      StrCmp $2 0 zcodeFindNestedDataDirContinue
+      Push "$R9\$1"
+      Call ZCodeFindNestedDataDir
+      StrCmp $R2 "" zcodeFindNestedDataDirContinue zcodeFindNestedDataDirClose
 
     zcodeFindNestedDataDirContinue:
       FindNext $0 $1
@@ -1123,14 +1165,23 @@
       FindClose $0
 
     zcodeFindNestedDataDirDone:
+      Pop $3
+      Pop $2
       Pop $1
       Pop $0
       Pop $R9
+      ClearErrors
   FunctionEnd
 
   Function ZCodeBlockInstallDirContainsData
-    Call ZCodeDetectPreviousUninstallerCapabilities
-    StrCmp $ZCodePreviousUninstallerSupportsManifest "1" zcodeInstallDirDataBlockSkip
+    !ifmacrodef ZCodePrepareInstallTarget
+      StrCpy $ZCodeCandidate $INSTDIR
+      Call ZCodeVerifyTarget
+      StrCmp $ZCodeVerified 1 zcodeInstallDirDataBlockUseSelectedDir
+    !else
+      Call ZCodeDetectPreviousUninstallerCapabilities
+      StrCmp $ZCodePreviousUninstallerSupportsManifest "1" zcodeInstallDirDataBlockSkip
+    !endif
 
     ; Bugfix: 用户可能把数据存储目录放进安装目录，Windows 更新覆盖安装目录时会清掉 .zcode。
     ; assisted installer 会把不含应用名的选择目录补成 "$INSTDIR\${APP_FILENAME}"，所以这里按相同规则计算最终安装目录。

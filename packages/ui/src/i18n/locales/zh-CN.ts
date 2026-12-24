@@ -4055,6 +4055,7 @@ const zhCN: Record<string, string> = {
   "settings.migration.reason.session_not_found_or_workspace_mismatch":
     "源会话不存在，或已经不匹配当前 workspace 筛选。",
   "settings.usageTitle": "使用统计",
+  "settings.globalRuntimeTitle": "全局设置",
   "settings.usageDescription": "查看会话活跃度与模型用量的粗略统计。",
   "resourceManager.storage.summaryTotal": "ZCode 总占用",
   "resourceManager.storage.scanning": "正在计算…",

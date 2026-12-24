@@ -76,12 +76,9 @@ export function getEffectiveContextWindowSize(config: AutoCompactPolicyConfig = 
 export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfig = {}): number {
   const maxOutputTokens = positiveInt(config.maxOutputTokens);
   const contextWindow = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
-  // 旧 legacy 分支为完整模型输出预留窗口，既过早压缩又要求远端选择；现在至少保留 21K。
-  // 修复原因：reserve 曾固定 21K、摘要固定封顶 20K，1M 窗口模型在约 96 万输入时才压缩，
-  // 推理和摘要挤在 20K 里常被 length 截断。摘要上限现在等于 reserve，所以大窗口按窗口
-  // 比例加大 reserve；不超过 262.5K 的窗口仍是 21K。
+  // 小窗口不能被 21K 输出和 13K 缓冲占满；摘要预留至多占 1/3，仍受模型输出上限约束。
   const windowReserve = Math.max(
-    PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS,
+    Math.min(PREFLIGHT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS, Math.max(1, Math.floor(contextWindow / 3))),
     Math.floor(contextWindow * AUTOCOMPACT_OUTPUT_RESERVE_CONTEXT_WINDOW_RATIO),
   );
   return Math.min(maxOutputTokens ?? DEFAULT_AUTOCOMPACT_OUTPUT_RESERVE_TOKENS, windowReserve);
@@ -89,12 +86,12 @@ export function getAutoCompactOutputReserveTokens(config: AutoCompactPolicyConfi
 
 export function getAutoCompactThreshold(config: AutoCompactPolicyConfig = {}): number {
   const effectiveContextWindow = getEffectiveContextWindowSize(config);
-  const buffer = positiveInt(config.bufferTokens) ?? AUTOCOMPACT_BUFFER_TOKENS;
+  const windowSize = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
+  const buffer = positiveInt(config.bufferTokens) ?? Math.min(AUTOCOMPACT_BUFFER_TOKENS, Math.floor(windowSize / 8));
   const safe = Math.max(0, effectiveContextWindow - buffer);
   const percent = config.earlyPercent;
   if (!percent || percent < 70 || percent > 90) return safe;
-  const window = positiveInt(config.contextWindow) ?? DEFAULT_COMPACT_CONTEXT_WINDOW;
-  return Math.min(safe, Math.floor(window * percent / 100));
+  return Math.min(safe, Math.floor(windowSize * percent / 100));
 }
 
 export function shouldAutoCompact(input: {

@@ -80,7 +80,8 @@ if (!building) {
   let command = compiler;
   if (process.platform === "win32") {
     command = join(root, "fake-cmake.cmd");
-    await writeFile(command, `@"${process.execPath}" "${compiler}" %*\r\n`);
+    // cmd 按系统代码页解码脚本，直接写入 UTF-8 中文仓库路径会导致找不到夹具。
+    await writeFile(command, `@"${process.execPath}" "%~dp0fake-cmake.mjs" %*\r\n`);
   }
   const events = join(root, "events.log");
   const childPid = join(root, "child.pid");

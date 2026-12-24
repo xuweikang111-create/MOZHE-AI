@@ -3422,6 +3422,7 @@ export async function getTaskTokenUsage(
   return {
     sessionId: params.sessionId,
     totalTokens: usage.totalTokens,
+    requestTotalTokens: usage.requestTotalTokens,
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
     reasoningTokens: usage.reasoningTokens,

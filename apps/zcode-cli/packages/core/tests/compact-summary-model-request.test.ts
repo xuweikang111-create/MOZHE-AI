@@ -15,6 +15,7 @@ import {
   type ModelTextResult,
 } from "@zcode/contracts";
 import { runCompactSummaryModelRequest as runCompactSummaryModelRequestWithModel } from "../src/runtime/methods/compact-summary-model-request.js";
+import { isTurnCancellationError } from "../src/runtime/helpers/turn-errors.js";
 import { createTestModelSelection } from "./test-model-selection.js";
 import { createTestModelFormatProperties } from "./test-runtime-model.js";
 
@@ -198,6 +199,18 @@ describe("runCompactSummaryModelRequest", () => {
     expect(generateText).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { retryable: false, statusCode: 401 },
+    { retryable: true, attempt: 2, maxAttempts: 2, reason: "stream_idle_timeout" },
+  ])("does not replay exhausted or rejected requests over HTTP: %o", async (context) => {
+    const streamError = Object.assign(new Error("request failed"), { context });
+    const { modelExecutor, generateText } = createScriptedModelExecutor({ streamError });
+    const { request } = createRequest();
+    const { logger } = createCapturingLogger();
+    await expect(runCompactSummaryModelRequest({ logger, modelExecutor, request })).rejects.toBe(streamError);
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
   it("keeps the HTTP 404 stream request setup fallback", async () => {
     const streamError = Object.assign(new Error("HTTP 404"), {
       code: ModelErrorCode.ModelNotFound,
@@ -235,7 +248,7 @@ describe("runCompactSummaryModelRequest", () => {
   it("falls back for a pre-commit SSE body error even when its logical status is 500", async () => {
     const streamError = Object.assign(new Error("SSE api_error"), {
       code: ModelErrorCode.ModelRequestFailed,
-      context: { statusCode: 500, streamFailurePhase: "response_body" },
+      context: { statusCode: 500, streamFailurePhase: "response_body", retryable: true, attempt: 1, maxAttempts: 2 },
     });
     const { logger } = createCapturingLogger();
     const { modelExecutor, generateText } = createScriptedModelExecutor({ streamError });
@@ -382,6 +395,16 @@ describe("runCompactSummaryModelRequest", () => {
       streamError,
     );
     expect(generateText).not.toHaveBeenCalled();
+  });
+
+  it("does not turn a classified timeout into a user cancellation through its cause", () => {
+    const error = Object.assign(new Error("timeout", { cause: new DOMException("timeout", "AbortError") }), {
+      code: ModelErrorCode.ModelRequestTimeout,
+    });
+    const controller = new AbortController();
+    expect(isTurnCancellationError(error, controller.signal)).toBe(false);
+    controller.abort();
+    expect(isTurnCancellationError(error, controller.signal)).toBe(true);
   });
 
   it("does not fall back after user cancellation", async () => {

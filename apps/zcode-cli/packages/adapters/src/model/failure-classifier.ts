@@ -128,7 +128,14 @@ export function classifyModelFailure(
     };
   }
 
-  if (isAbortFailure(unwrapped, abortSignal)) {
+  // SDK 可能用 AbortError 包装连接/读超时。只有确有超时证据且用户未停止时才重分类。
+  const aborted = isAbortFailure(unwrapped, abortSignal);
+  const cause = unwrapped instanceof Error ? unwrapped.cause : undefined;
+  const transportTimeout = aborted && !abortSignal?.aborted &&
+    (statusCode === undefined || statusCode === 408) &&
+    (isTimeoutFailure(unwrapped, code, statusCode) || isTimeoutFailure(cause, getErrorCode(cause)) ||
+      isModelStreamIdleTimeoutError(cause));
+  if (aborted && !transportTimeout) {
     return {
       code: ModelErrorCode.ModelRequestCancelled,
       message: "Model request was cancelled.",
@@ -201,7 +208,7 @@ export function classifyModelFailure(
     return apiCallBodyFailure;
   }
 
-  if (isTimeoutFailure(unwrapped, code, statusCode)) {
+  if (transportTimeout || isTimeoutFailure(unwrapped, code, statusCode)) {
     return {
       code: ModelErrorCode.ModelRequestTimeout,
       message: "Model request timed out.",

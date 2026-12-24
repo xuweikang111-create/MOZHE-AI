@@ -100,7 +100,6 @@ import { getAppConfigDir as getContentAppConfigDir } from "#src/paths.js";
 import { ICloudContentService } from "#src/cloud-content/cloudContent.js";
 import { createCloudContentService } from "#src/cloud-content/cloudContentService.js";
 import { IMarketingTouchService } from "#src/marketing-touch/marketingTouch.js";
-import { createMarketingTouchService } from "#src/marketing-touch/marketingTouchService.js";
 import { IVoiceInputService } from "#src/voice-input/contract.js";
 import { createVoiceInputService } from "#src/voice-input/voiceInputService.js";
 import { createMarketingAssetRegistry } from "#src/marketing-touch/marketingAssetRegistry.js";
@@ -540,6 +539,8 @@ import {
 } from "./model-provider/providerFacadeServices.js";
 import { createProviderSettingsConnectivityTester } from "./model-provider/providerSettingsConnectivity.js";
 import { createNewApiRelayLogin } from "./model-provider/newapiRelayLogin.js";
+export { publicProviderFetch } from "./model-provider/relayHttp.js";
+export { globalRuntimeSettings } from "./model-provider/relayPreferences.js";
 import {
   createProviderProvisioningSource,
   listProviderProvisioningCredentialKeys,
@@ -557,7 +558,6 @@ import {
 import { createSourceServerWorkspaceService } from "./source-server-workspace/sourceServerWorkspaceService.js";
 import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
 import { createCodingPlanSubscriptionService } from "./coding-plan-subscription/codingPlanSubscriptionService.js";
-import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
@@ -3006,14 +3006,10 @@ export function createLocalServices(options: {
   const services = new ServiceCollection()
     .register(
       IMarketingTouchService,
-      createMarketingTouchService({
-        apiClient,
-        getToken: () => credentialService.load("zcodejwttoken"),
-        getDeviceMid: () => options?.agentTelemetry?.getDeviceMid?.(),
-        baseUrl: buildRuntimeZCodeApiUrl(process.env, "/"),
-        appVersion: ZCODE_VERSION,
-        onSnapshot: (snapshot) => marketingAssets.accept(snapshot),
-      }),
+      {
+        query: async ({ locale }) => ({ scope: "local", serverTime: Date.now(), language: locale, deliveries: [], rejectedCount: 0 }),
+        report: async () => {},
+      } satisfies import("./marketing-touch/marketingTouch.js").IMarketingTouchService,
     )
     .register(
       IVoiceInputService,
@@ -3105,15 +3101,9 @@ export function createLocalServices(options: {
     .register(ICodingPlanSubscriptionService, codingPlanSubscriptionService)
     .register(
       IClientConfigService,
-      createClientConfigService({
-        apiClient,
-        resolveZcodeJwtToken: () => credentialService.load("zcodejwttoken"),
-        resolveRequestContext: async () => ({
-          endpointOrigin: await resolveCurrentZCodeEndpointOrigin(),
-          appVersion: ZCODE_VERSION,
-          platform: `${process.platform}-${process.arch}`,
-        }),
-      }),
+      { getSnapshot: async () => ({
+        pluginStoreOrder: null, zsrcUrl: null, uiPluginRecommendations: [], draftModelMigration: null,
+      }) },
     )
     .register(IClientScenesService, createClientScenesService({ apiClient }))
     .register(

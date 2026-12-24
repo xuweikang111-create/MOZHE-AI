@@ -182,7 +182,7 @@ function isDevAutoUpdateEnabled(): boolean {
 }
 
 function canUseAutoUpdaterInCurrentRuntime(): boolean {
-  return app.isPackaged || isDevAutoUpdateEnabled();
+  return false;
 }
 
 function shouldRelaunchForDevAutoUpdateInstall(): boolean {
@@ -1873,10 +1873,8 @@ export async function acknowledgePostUpdateReleaseNotes(
 }
 
 export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Promise<void> {
-  // 魔改：默认关闭自动更新（ZCODE_MOD_AUTO_UPDATE=1 可恢复）。
-  if (process.env.ZCODE_MOD_AUTO_UPDATE !== "1") {
-    options = { ...options, enabled: false };
-  }
+  // 仓库更新由主窗口显式请求，不启动原版的后台更新器。
+  options = { ...options, enabled: false };
   if (options.enabled === false) {
     autoUpdaterDisabledForProductFlavor = true;
     if (autoUpdatePollTimer) {
