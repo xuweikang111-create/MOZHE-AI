@@ -19,6 +19,17 @@ import {
 import { createServiceDescriptor } from "../descriptors.js";
 import type { ModelConnectivityResult } from "@zcode/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
+import type {
+  RelayAccountStatus,
+  RelayLoginController,
+  RelayLoginInput,
+} from "./newapiRelayLogin.js";
+
+export type {
+  RelayAccountStatus,
+  RelayLoginInput,
+  RelayLoginResult,
+} from "./newapiRelayLogin.js";
 
 export type {
   ProviderSettingsProviderView,
@@ -68,6 +79,12 @@ export interface IProviderSettingsService {
   testModelConnectivity(
     input: ProviderSettingsConnectivityRequest,
   ): Promise<ModelConnectivityResult>;
+  /** 魔改：登录 New API 中转站账号，并把获取到的 sk- Token 写入该 Provider 的 API Key。 */
+  relayLogin(input: RelayLoginInput): Promise<{ view: ProviderSettingsView; status: RelayAccountStatus }>;
+  /** 魔改：退出中转站账号并清空该 Provider 的 API Key。 */
+  relayLogout(providerId: ProviderId): Promise<ProviderSettingsView>;
+  /** 魔改：查询中转站账号登录态与额度。 */
+  relayAccountStatus(providerId: ProviderId): Promise<RelayAccountStatus>;
 }
 
 export const IProviderSettingsService = createServiceDescriptor<IProviderSettingsService>(
@@ -110,6 +127,7 @@ export function createProviderSettingsService(
   facade: ProviderSettingsFacade,
   ensureReady: () => Promise<void> = async () => {},
   testConnectivity?: ProviderSettingsConnectivityTester,
+  relayLogin?: RelayLoginController,
 ): IProviderSettingsService {
   return {
     onDidChange: toEvent((listener) => facade.onDidChange(listener)),
@@ -205,6 +223,54 @@ export function createProviderSettingsService(
         providerId: input.providerId,
         modelId: input.modelId,
       });
+    },
+    relayLogin: async (input) => {
+      await ensureReady();
+      if (!relayLogin) throw new Error("当前 Environment 未装配中转站登录能力");
+      const result = await relayLogin.login(input);
+      const provider = facade
+        .getView()
+        .providers.find((item) => item.providerId === input.providerId);
+      if (!provider) throw new Error(`未找到 Provider: ${input.providerId}`);
+      const personal = provider.personalConfig ?? {};
+      const existingAccess = personal.access;
+      const apiKeyManagementUrl =
+        existingAccess && "apiKeyManagementUrl" in existingAccess
+          ? existingAccess.apiKeyManagementUrl
+          : undefined;
+      const view = await facade.savePersonalProviderOverlay(input.providerId, {
+        ...personal,
+        access: {
+          type: "api-key",
+          apiKey: result.apiKey,
+          ...(apiKeyManagementUrl ? { apiKeyManagementUrl } : {}),
+        },
+      });
+      return { view, status: result.status };
+    },
+    relayLogout: async (providerId) => {
+      await ensureReady();
+      if (relayLogin) await relayLogin.logout(providerId);
+      const provider = facade.getView().providers.find((item) => item.providerId === providerId);
+      if (!provider) return facade.getView();
+      const personal = provider.personalConfig ?? {};
+      const existingAccess = personal.access;
+      if (!existingAccess || existingAccess.type !== "api-key") return facade.getView();
+      return facade.savePersonalProviderOverlay(providerId, {
+        ...personal,
+        access: {
+          type: "api-key",
+          apiKey: null,
+          ...(existingAccess.apiKeyManagementUrl
+            ? { apiKeyManagementUrl: existingAccess.apiKeyManagementUrl }
+            : {}),
+        },
+      });
+    },
+    relayAccountStatus: async (providerId) => {
+      await ensureReady();
+      if (!relayLogin) return { providerId, loggedIn: false };
+      return relayLogin.status(providerId);
     },
   };
 }

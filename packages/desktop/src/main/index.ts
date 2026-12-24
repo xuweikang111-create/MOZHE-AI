@@ -329,6 +329,12 @@ import {
   enablePrivateFileKeyFallback,
   observeCredentialKeyFailures,
 } from "@zcode/shared/credential-security";
+import { resolveLowSpecMode } from "./modSettings.js";
+
+// 魔改：低配置模式判定结果通过环境变量传给 Agent/渲染层子进程。
+if (resolveLowSpecMode()) {
+  process.env.ZCODE_MOD_LOW_SPEC = "1";
+}
 
 // 修复原因：3.18.2 Windows 用户 Credential Manager 已满时 CredWrite 失败，日志只有统一的
 // “System credential storage is unavailable”，分不清模块加载、系统库读写还是文件层，

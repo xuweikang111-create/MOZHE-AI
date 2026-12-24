@@ -1873,6 +1873,10 @@ export async function acknowledgePostUpdateReleaseNotes(
 }
 
 export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Promise<void> {
+  // 魔改：默认关闭自动更新（ZCODE_MOD_AUTO_UPDATE=1 可恢复）。
+  if (process.env.ZCODE_MOD_AUTO_UPDATE !== "1") {
+    options = { ...options, enabled: false };
+  }
   if (options.enabled === false) {
     autoUpdaterDisabledForProductFlavor = true;
     if (autoUpdatePollTimer) {

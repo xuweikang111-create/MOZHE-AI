@@ -1,3 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 export interface AiSdkModelRetryOptions {
   maxAttempts?: number;
   baseDelayMs?: number;
@@ -10,10 +14,11 @@ export type ResolvedAiSdkModelRetryOptions = Required<AiSdkModelRetryOptions>;
 
 type EnvRecord = Record<string, string | undefined>;
 
-const DEFAULT_MAX_RETRIES = 10;
-const DEFAULT_RETRY_BASE_DELAY_MS = 2_000;
+// 魔改：默认重试策略更偏向中转站常见瞬态错误（429/5xx/网络 EOF），6 次重试、1s 起步、2 倍退避、上限 30s。
+const DEFAULT_MAX_RETRIES = 6;
+const DEFAULT_RETRY_BASE_DELAY_MS = 1_000;
 const DEFAULT_RETRY_BACKOFF_FACTOR = 2;
-const DEFAULT_RETRY_MAX_DELAY_MS = 60_000;
+const DEFAULT_RETRY_MAX_DELAY_MS = 30_000;
 
 const ENV_MODEL_RETRY_MAX_RETRIES = "ZCODE_MODEL_RETRY_MAX_RETRIES";
 const ENV_MODEL_RETRY_BASE_DELAY_MS = "ZCODE_MODEL_RETRY_BASE_DELAY_MS";
@@ -31,7 +36,7 @@ const DEFAULT_RETRY_OPTIONS: ResolvedAiSdkModelRetryOptions = {
 
 /** 外部给定的等待（Retry-After、准入冷却）之上追加的正向抖动：最多等待的 20%，且不超过 5 秒。 */
 const RETRY_WAIT_JITTER_RATIO = 0.2;
-const RETRY_WAIT_JITTER_MAX_MS = 5_000;
+const RETRY_WAIT_MAX_JITTER_MS = 5_000;
 
 /**
  * 一段外部给定的等待（provider 的 Retry-After、准入端口报告的冷却）最多往后加多少抖动。
@@ -41,7 +46,7 @@ const RETRY_WAIT_JITTER_MAX_MS = 5_000;
  */
 export function retryWaitJitterSpreadMs(waitMs: number): number {
   if (!Number.isFinite(waitMs) || waitMs <= 0) return 0;
-  return Math.min(waitMs * RETRY_WAIT_JITTER_RATIO, RETRY_WAIT_JITTER_MAX_MS);
+  return Math.min(waitMs * RETRY_WAIT_JITTER_RATIO, RETRY_WAIT_MAX_JITTER_MS);
 }
 
 export function resolveAiSdkModelRetryOptions(
@@ -49,25 +54,64 @@ export function resolveAiSdkModelRetryOptions(
   env: EnvRecord,
 ): ResolvedAiSdkModelRetryOptions {
   const envOptions = readRetryOptionsFromEnv(env);
+  const modOptions = readRetryOptionsFromModSettings(env);
   return {
     backoffFactor: normalizePositiveNumber(
       options?.backoffFactor,
-      normalizePositiveNumber(envOptions.backoffFactor, DEFAULT_RETRY_OPTIONS.backoffFactor),
+      normalizePositiveNumber(
+        envOptions.backoffFactor,
+        normalizePositiveNumber(modOptions.backoffFactor, DEFAULT_RETRY_OPTIONS.backoffFactor),
+      ),
     ),
     baseDelayMs: normalizeNonNegativeInteger(
       options?.baseDelayMs,
-      normalizeNonNegativeInteger(envOptions.baseDelayMs, DEFAULT_RETRY_OPTIONS.baseDelayMs),
+      normalizeNonNegativeInteger(
+        envOptions.baseDelayMs,
+        normalizeNonNegativeInteger(modOptions.baseDelayMs, DEFAULT_RETRY_OPTIONS.baseDelayMs),
+      ),
     ),
-    jitter: options?.jitter ?? DEFAULT_RETRY_OPTIONS.jitter,
+    jitter: options?.jitter ?? modOptions.jitter ?? DEFAULT_RETRY_OPTIONS.jitter,
     maxAttempts: normalizePositiveInteger(
       options?.maxAttempts,
-      normalizePositiveInteger(envOptions.maxAttempts, DEFAULT_RETRY_OPTIONS.maxAttempts),
+      normalizePositiveInteger(
+        envOptions.maxAttempts,
+        normalizePositiveInteger(modOptions.maxAttempts, DEFAULT_RETRY_OPTIONS.maxAttempts),
+      ),
     ),
     maxDelayMs: normalizeNonNegativeInteger(
       options?.maxDelayMs,
-      normalizeNonNegativeInteger(envOptions.maxDelayMs, DEFAULT_RETRY_OPTIONS.maxDelayMs),
+      normalizeNonNegativeInteger(
+        envOptions.maxDelayMs,
+        normalizeNonNegativeInteger(modOptions.maxDelayMs, DEFAULT_RETRY_OPTIONS.maxDelayMs),
+      ),
     ),
   };
+}
+
+/** 读取 ~/.zcode/v2/mod-settings.json 的 retry 段（可选扩展配置）。 */
+function readRetryOptionsFromModSettings(env: EnvRecord): AiSdkModelRetryOptions {
+  try {
+    const home = env.ZCODE_HOME?.trim();
+    const file = home
+      ? join(home, "v2", "mod-settings.json")
+      : join(homedir(), ".zcode", "v2", "mod-settings.json");
+    if (!existsSync(file)) return {};
+    const parsed = JSON.parse(readFileSync(file, "utf-8")) as {
+      retry?: Record<string, unknown>;
+    };
+    const retry = parsed?.retry;
+    if (!retry || typeof retry !== "object") return {};
+    const maxRetries = parseNonNegativeIntegerValue(retry.maxRetries);
+    return {
+      maxAttempts: maxRetries === undefined ? undefined : maxRetries + 1,
+      baseDelayMs: parseNonNegativeIntegerValue(retry.baseDelayMs),
+      backoffFactor: parsePositiveNumberValue(retry.backoffFactor),
+      maxDelayMs: parseNonNegativeIntegerValue(retry.maxDelayMs),
+      jitter: typeof retry.jitter === "boolean" ? retry.jitter : undefined,
+    };
+  } catch {
+    return {};
+  }
 }
 
 function readRetryOptionsFromEnv(env: EnvRecord): AiSdkModelRetryOptions {
@@ -78,6 +122,16 @@ function readRetryOptionsFromEnv(env: EnvRecord): AiSdkModelRetryOptions {
     maxAttempts: maxRetries === undefined ? undefined : maxRetries + 1,
     maxDelayMs: parseNonNegativeInteger(env[ENV_MODEL_RETRY_MAX_DELAY_MS]),
   };
+}
+
+function parseNonNegativeIntegerValue(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return undefined;
+  return Math.floor(value);
+}
+
+function parsePositiveNumberValue(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
+  return value;
 }
 
 function parseNonNegativeInteger(value: string | undefined): number | undefined {

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { resolveLowSpecMode } from "./modSettings.js";
 
 interface ChromiumHardwareAccelerationApp {
   disableHardwareAcceleration(): void;
@@ -44,10 +45,11 @@ export function applyEarlyChromiumHardwareAccelerationBootstrap(
   app: ChromiumHardwareAccelerationApp,
   rawSettings?: unknown,
 ): boolean {
+  // 魔改：低配置模式下关闭 Chromium 硬件加速，降低 GPU/内存占用。
   const enabled =
-    rawSettings === undefined
+    (rawSettings === undefined
       ? readBootstrapChromiumHardwareAccelerationEnabledFromDisk()
-      : extractBootstrapChromiumHardwareAccelerationEnabled(rawSettings);
+      : extractBootstrapChromiumHardwareAccelerationEnabled(rawSettings)) && !resolveLowSpecMode();
   if (!enabled) {
     // Electron 只能在 app ready 前关闭 Chromium 硬件加速。
     // 因此设置页保存后必须在下一次 main 进程最早期读取并应用，不能等到 whenReady。

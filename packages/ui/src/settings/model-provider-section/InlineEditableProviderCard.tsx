@@ -25,6 +25,7 @@ import {
   ProviderModelsSection,
 } from "./ProviderCardSections.js";
 import { resolveModelProviderDisplayName } from "./constants.js";
+import { RelayLoginCard } from "./RelayLoginCard.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
 import { MODEL_PROVIDER_TEXT_IDLE_TRIGGER_MS, useIdleTrigger } from "./useIdleTrigger.js";
 import { useOptimisticReorder } from "./useOptimisticReorder.js";
@@ -835,6 +836,17 @@ export function InlineEditableProviderCard({
             onApiKeyCompositionStart={handleTechnicalInputCompositionStart}
             onApiKeyCompositionEnd={handleTechnicalInputCompositionEnd}
             onToggleApiKeyVisibility={() => setApiKeyVisible((value) => !value)}
+          />
+        ) : null}
+
+        {provider.templateId?.startsWith("mozhe-relay") ? (
+          <RelayLoginCard
+            providerId={provider.providerId}
+            defaultServerUrl={
+              provider.config.api?.baseUrl
+                ? provider.config.api.baseUrl.replace(/\/v1\/?$/u, "")
+                : undefined
+            }
           />
         ) : null}
 

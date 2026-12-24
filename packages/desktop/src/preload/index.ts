@@ -45,6 +45,15 @@ function parseDeviceIdFromArgs(): string {
 // 在 contextBridge 建立之前就暴露同步值，让 renderer 在 React 渲染前就能读到
 contextBridge.exposeInMainWorld("__ZCODE_DEVICE_ID__", parseDeviceIdFromArgs());
 
+// 魔改：低配置模式标记，供全局样式关闭动画/过渡。
+if (process.env.ZCODE_MOD_LOW_SPEC === "1") {
+  try {
+    document.documentElement.dataset.zcodeLowSpec = "1";
+  } catch {
+    // 非 DOM 环境忽略
+  }
+}
+
 import type {
   AppSettings,
   ApplicationIconRequest,

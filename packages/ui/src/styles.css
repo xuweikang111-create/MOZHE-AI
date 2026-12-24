@@ -2464,3 +2464,14 @@ body {
   + :is(.summary-hover-text, :has(.summary-hover-text)):not([data-consecutive-summary-group]) {
   padding-top: 0;
 }
+
+/* 魔改：低配置模式关闭动画、过渡与平滑滚动，降低渲染层 CPU/GPU 占用。 */
+html[data-zcode-low-spec="1"] *,
+html[data-zcode-low-spec="1"] *::before,
+html[data-zcode-low-spec="1"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+

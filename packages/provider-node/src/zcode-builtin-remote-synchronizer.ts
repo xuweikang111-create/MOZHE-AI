@@ -89,6 +89,8 @@ export class ZCodeBuiltinRemoteSynchronizer {
 
   refresh(options: { readonly force?: boolean } = {}): Promise<ZCodeBuiltinRefreshResult> {
     if (this.#disposed) return Promise.resolve("disposed");
+    // 魔改：默认禁用内置 Provider 配置的远端下发/覆盖，始终使用包内配置（ZCODE_MOD_REMOTE_CONFIG=1 可恢复）。
+    if (process.env.ZCODE_MOD_REMOTE_CONFIG !== "1") return Promise.resolve("skipped");
     const force = options.force === true;
     const inFlight = this.#inFlight;
     if (inFlight && (!force || inFlight.force)) return inFlight.promise;

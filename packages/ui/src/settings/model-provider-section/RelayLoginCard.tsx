@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useState } from "react";
+import type { RelayAccountStatus } from "@zcode/services";
+import { Button } from "@/components/ui/button.js";
+import { Input } from "@/components/ui/input.js";
+import { useOptionalServices } from "@/hooks/useServices.js";
+
+function formatQuota(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return "-";
+  // New API 默认 500000 quota = 1 单位；这里直接展示原始 quota 与折算值。
+  return `${value}（约 ${(value / 500000).toFixed(2)}）`;
+}
+
+/**
+ * 魔改：New API 中转站账号登录卡片。
+ *
+ * 仅在 Provider 模板为 mozhe-relay-* 时显示；登录成功后由主进程把 sk- Token 写入该 Provider
+ * 的 API Key，并展示剩余额度/分组。官方账号登录与远程能力不受影响。
+ */
+export function RelayLoginCard({
+  providerId,
+  defaultServerUrl = "https://api.mozhe.world",
+}: {
+  providerId: string;
+  defaultServerUrl?: string;
+}) {
+  const services = useOptionalServices();
+  const relayService = services?.providerSettingsService;
+  const [serverUrl, setServerUrl] = useState(defaultServerUrl);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [status, setStatus] = useState<RelayAccountStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refreshStatus = useCallback(async () => {
+    if (!relayService?.relayAccountStatus) return;
+    try {
+      setStatus(await relayService.relayAccountStatus(providerId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }, [providerId, relayService]);
+
+  useEffect(() => {
+    void refreshStatus();
+  }, [refreshStatus]);
+
+  if (!relayService?.relayLogin) return null;
+
+  const handleLogin = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await relayService.relayLogin({
+        providerId,
+        serverUrl,
+        username,
+        password,
+      });
+      setStatus(result.status);
+      setPassword("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await relayService.relayLogout?.(providerId);
+      setStatus({ providerId, loggedIn: false });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleApiKeyLogin = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await relayService.relayLogin({
+        providerId,
+        serverUrl,
+        username: "",
+        password: "",
+        apiKey: apiKey.trim(),
+      });
+      setStatus(result.status);
+      setApiKey("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loggedIn = status?.loggedIn === true;
+
+  return (
+    <section className="rounded-lg border border-border p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="text-ui-base font-medium">中转站账号登录</div>
+        {loggedIn ? (
+          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={handleLogout}>
+            退出登录
+          </Button>
+        ) : null}
+      </div>
+
+      {loggedIn ? (
+        <div className="space-y-1 text-ui-sm text-muted-foreground">
+          <div>
+            已登录：{status?.displayName || status?.username || "-"}
+            {status?.group ? `（分组：${status.group}）` : ""}
+          </div>
+          <div>剩余额度：{formatQuota(status?.quota)}</div>
+          <div>已用额度：{formatQuota(status?.usedQuota)}</div>
+          {status?.error ? <div className="text-destructive">刷新额度失败：{status.error}</div> : null}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="grid grid-cols-[88px_1fr] items-center gap-2 text-ui-sm">
+            <span className="text-muted-foreground">站点地址</span>
+            <Input
+              size="lg"
+              value={serverUrl}
+              onChange={(event) => setServerUrl(event.target.value)}
+              placeholder="https://api.mozhe.world"
+            />
+            <span className="text-muted-foreground">用户名</span>
+            <Input
+              size="lg"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="New API 账号"
+              autoComplete="username"
+            />
+            <span className="text-muted-foreground">密码</span>
+            <Input
+              size="lg"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="New API 密码"
+              autoComplete="current-password"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy || !username.trim() || !password}
+              onClick={() => void handleLogin()}
+            >
+              {busy ? "登录中…" : "登录并获取令牌"}
+            </Button>
+            <span className="text-ui-sm text-muted-foreground">
+              登录后会自动把中转站 API 令牌填入下方 API Key。
+            </span>
+          </div>
+          <div className="border-t border-border pt-2">
+            <div className="mb-1 text-ui-sm text-muted-foreground">
+              若站点开启了人机验证，请改用 API Key 登录（在站点控制台复制 sk- 令牌）：
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                size="lg"
+                type="password"
+                className="flex-1"
+                value={apiKey}
+                onChange={(event) => setApiKey(event.target.value)}
+                placeholder="sk-..."
+                autoComplete="off"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy || !apiKey.trim()}
+                onClick={() => void handleApiKeyLogin()}
+              >
+                使用 API Key 登录
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {error ? <div className="mt-2 text-ui-sm text-destructive">登录失败：{error}</div> : null}
+    </section>
+  );
+}

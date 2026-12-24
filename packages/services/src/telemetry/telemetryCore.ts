@@ -423,6 +423,8 @@ export function createTelemetryCore(dependencies: TelemetryCoreDependencies = {}
   ): Promise<void> {
     // 构建期未配置事件上报端点时不上报（见 docs/desktop/build-time-optional-capabilities.md）
     if (!REPORT_ENDPOINT) return;
+    // 魔改：默认关闭官方遥测事件上报（ZCODE_MOD_TELEMETRY=1 可恢复）。
+    if (process.env.ZCODE_MOD_TELEMETRY !== "1") return;
     // body 的 client_language 与 X-Client-Language 同源，都取发送时刻的界面语言。
     const hostClientLanguage = dependencies.resolveClientLanguage?.()?.trim();
     const context = hostClientLanguage

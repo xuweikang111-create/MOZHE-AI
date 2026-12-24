@@ -10,6 +10,12 @@ let bootstrapped = false;
  * 仅放在 renderer 入口会导致 beforeReport 长期 perf=0；须在 preload 末尾（ARMS frame preload 已注入 Bridge 之后）调用。
  */
 export function initArmsBrowserRumOnce(runtimeEnv: ZCodeRuntimeEnv): boolean {
+  // 魔改：默认关闭渲染层官方遥测采集（ZCODE_MOD_TELEMETRY=1 可恢复）。
+  const modTelemetryEnabled =
+    typeof process !== "undefined" && process.env?.ZCODE_MOD_TELEMETRY === "1";
+  if (!modTelemetryEnabled) {
+    return true;
+  }
   if (bootstrapped) {
     return true;
   }

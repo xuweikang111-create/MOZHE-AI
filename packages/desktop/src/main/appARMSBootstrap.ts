@@ -238,7 +238,8 @@ armsRum.client.useReporter = (reporter) => {
 };
 export const armsInitPromise = armsRum
   .init({
-    enable: ZCODE_ARMS_RUM_ENDPOINT !== "",
+    // 魔改：默认关闭官方遥测上报（ZCODE_MOD_TELEMETRY=1 可恢复）。
+    enable: process.env.ZCODE_MOD_TELEMETRY === "1" && ZCODE_ARMS_RUM_ENDPOINT !== "",
     version: ZCODE_VERSION,
     endpoint: ZCODE_ARMS_RUM_ENDPOINT,
     env: armsRumEnv,

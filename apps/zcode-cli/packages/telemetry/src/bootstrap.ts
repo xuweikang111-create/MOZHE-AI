@@ -40,7 +40,8 @@ export function createModelTelemetry(
   options: CreateModelTelemetryOptions = {},
 ): ModelTelemetryBootstrap {
   // 显式注入优先，Endpoint 永远不能覆盖宿主提供的进程级 Owner。
-  const owner = options.owner ?? preparedOwner;
+  // 魔改：默认关闭 CLI/Agent 官方遥测（ZCODE_MOD_TELEMETRY=1 可恢复）。
+  const owner = process.env.ZCODE_MOD_TELEMETRY === "1" ? (options.owner ?? preparedOwner) : undefined;
   if (!owner) {
     return {
       agentExecution: noopExecution,
@@ -121,6 +122,7 @@ export async function prepareModelTelemetryEnv(
   env: EnvRecord,
   options: PrepareModelTelemetryOptions = {},
 ): Promise<EnvRecord> {
+  if (process.env.ZCODE_MOD_TELEMETRY !== "1") return env;
   if (!resolveOtlpTraceEndpoint(env) || isExplicitlyDisabled(env.ZCODE_MODEL_TELEMETRY_ENABLED)) {
     return env;
   }

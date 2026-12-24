@@ -1,0 +1,91 @@
+# ZCode 魔改变更说明（配合 New API 中转站）
+
+基线：`zai-org/ZCode` main（快照提交 `da88933d`，源码解压自 codeload `main`）。
+所有修改均在仓库源码内完成，并重新构建；不修改本机已安装客户端。
+
+## 开关（环境变量 / 配置）
+
+| 开关 | 默认 | 说明 |
+|---|---|---|
+| `ZCODE_MOD_TELEMETRY=1` | 关闭 | 恢复官方 ARMS / 遥测事件 / CLI OTel 上报 |
+| `ZCODE_MOD_AUTO_UPDATE=1` | 关闭 | 恢复自动更新 |
+| `ZCODE_MOD_REMOTE_CONFIG=1` | 关闭 | 恢复内置 Provider 配置远端下发 |
+| `ZCODE_MOD_LOW_SPEC=1/0` | 自动 | 强制开/关低配置模式（未设置时按物理内存 ≤ 8GB 自动判断） |
+
+扩展配置文件：`~/.zcode/v2/mod-settings.json`
+
+```json
+{
+  "lowSpecMode": "auto",
+  "retry": { "maxRetries": 6, "baseDelayMs": 1000, "backoffFactor": 2, "maxDelayMs": 30000, "jitter": true }
+}
+```
+
+> 官方账号登录、官方远程（Remote）功能保持原样，未做关闭；仅关闭遥测、自动更新、远程配置下发。
+
+## 1. 中转站 Provider（模型 / 上下文 / 协议）
+
+- `config/provider/zcode-builtin.json`、`config/provider/zcode-builtin.test.json`
+  - 新增模板 `mozhe-relay-messages`（`anthropic-messages`）与 `mozhe-relay-chat`（`openai-chat-completions`），
+    `baseUrl: https://api.mozhe.world/v1`，`access.type: api-key`，`logo: openrouter`。
+  - 新增 107 条 `providerSiteRules`（`baseUrlMatch: https://api\.mozhe\.world/v1/?`），为每个中转站模型配置
+    `contextWindow`、`inputFormat`（文本/图片/PDF）、`reasoningLevel`、`maxOutputTokens`、工具调用等能力。
+  - `revision` 53 → 54。
+- 模型清单来源：`https://api.mozhe.world/api/pricing`（New API 公开定价接口，125 个模型，过滤掉图片/视频/embedding/rerank 后 107 个对话模型）。
+- 端点/协议：沿用官方 `api.type` 枚举与 `headers` 能力，baseUrl 指向中转站；协议层无需额外 hack。
+
+## 2. 登录中转站（New API 账号）
+
+新增 `packages/services/src/model-provider/newapiRelayLogin.ts`：
+
+- `POST {base}/api/user/login`（用户名/密码，取 `set-cookie` 会话）
+- `GET {base}/api/user/self`（`Cookie` + `New-Api-User` 头）→ 额度/分组/用量
+- `GET {base}/api/token/?p=0&size=100` 找可用 Token；没有则 `POST {base}/api/token/` 创建无限额度 Token；
+  必要时 `GET {base}/api/token/{id}/key` 取 `sk-...`
+- 凭据经 `ICredentialService` 加密存于 key `relay:account:<providerId>`；登录成功后把 `sk-` Token 写入该 Provider
+  personal overlay 的 `access.apiKey`，后续请求走现有 api-key 路径（不侵入官方账号体系）。
+- **人机验证回退**：本中转站 `/api/status` 返回 `captcha_enabled=true`，密码登录会被拦截（返回「请完成人机验证」）。
+  登录卡片同时提供「使用 API Key 登录」：粘贴站点控制台的 `sk-` 令牌，通过 `GET {base}/v1/models` 校验后保存并填入 API Key。
+- 入口：
+  - `packages/services/src/model-provider/providerFacadeServices.ts`：`IProviderSettingsService` 新增
+    `relayLogin` / `relayLogout` / `relayAccountStatus`，`createProviderSettingsService` 增加 `relayLogin` 控制器参数。
+  - `packages/services/src/model-provider/providerRuntime.ts`：`ProviderRuntimeOptions/Dependencies` 传递 `relayLogin`。
+  - `packages/services/src/node.ts`：`relayLogin: createNewApiRelayLogin({ credentialService })`。
+- UI：新增 `packages/ui/src/settings/model-provider-section/RelayLoginCard.tsx`（站点地址/用户名/密码、登录、退出、
+  剩余/已用额度与分组展示），在 `InlineEditableProviderCard.tsx` 中对 `templateId` 以 `mozhe-relay` 开头的 Provider 渲染。
+
+## 3. 去掉官方联网/后门行为（保留官方登录与官方远程）
+
+- 遥测：
+  - `packages/desktop/src/main/appARMSBootstrap.ts`：ARMS `enable` 默认 false。
+  - `packages/desktop/src/shared/armsBrowserInit.ts`：渲染层 ARMS 初始化默认跳过。
+  - `packages/services/src/telemetry/telemetryCore.ts`：事件上报 `sendReport` 默认 no-op。
+  - `apps/zcode-cli/packages/telemetry/src/bootstrap.ts`：`prepareModelTelemetryEnv` / `createModelTelemetry` 默认关闭 OTel 上报。
+- 自动更新：`packages/desktop/src/main/autoUpdater.ts` `initAutoUpdater` 默认强制 `enabled: false`。
+- 远程配置下发：`packages/provider-node/src/zcode-builtin-remote-synchronizer.ts` `refresh()` 默认返回 `skipped`，只用包内配置。
+- 保留：`packages/services/src/oauth/**`、`packages/desktop/src/main/desktopOAuthDeepLink.ts`、`desktopRemoteSessions.ts`、
+  `webRemoteControl*` 等官方登录与远程功能未改。
+
+## 4. 重试增强
+
+`apps/zcode-cli/packages/adapters/src/model/retry-policy.ts`：
+
+- 默认值调整为：`maxRetries=6`（`maxAttempts=7`）、`baseDelayMs=1000`、`backoffFactor=2`、`jitter=true`、`maxDelayMs=30000`。
+- 新增读取 `~/.zcode/v2/mod-settings.json` 的 `retry` 段（优先级：调用参数 > 环境变量 `ZCODE_MODEL_RETRY_*` > mod-settings > 默认）。
+- 瞬态错误分类、`Retry-After`、退避与预算逻辑沿用官方既有实现（`failure-*`、`retry-budget.ts`、`runner.ts`）。
+
+## 5. 低配置模式
+
+- 新增 `packages/desktop/src/main/modSettings.ts`：读取 `~/.zcode/v2/mod-settings.json`，`resolveLowSpecMode()` 按
+  环境变量 > 配置 > 物理内存 ≤ 8GB 自动判断。
+- `packages/desktop/src/main/desktopChromiumHardwareAccelerationBootstrap.ts`：低配置模式关闭 Chromium 硬件加速。
+- `packages/desktop/src/main/index.ts`：低配置模式设置 `ZCODE_MOD_LOW_SPEC=1`，传递给 Agent / preload 子进程。
+- `packages/desktop/src/preload/index.ts`：给 `<html>` 加 `data-zcode-low-spec="1"`。
+- `packages/ui/src/styles.css`：低配置模式关闭动画/过渡/平滑滚动。
+
+## 构建环境注意（本机）
+
+- 仓库固定 Node 24.14.0，但本机 Node 24.14.0 的 `fs.cpSync` 会崩溃（exit 127），因此构建改用本机 Node v26.13.0（满足 `engines >=24`）。
+- Git Bash 的 GNU `tar` 会把 `D:` 当远程主机，构建时把 Windows `C:\Windows\System32\tar.exe`（bsdtar）放到 PATH 前面。
+- 本机无 cmake/VS，`prepare:windows-runtime-host` 使用本机已安装客户端的官方预编译 `zcode-runtime-host.exe`、
+  `zcode-installer-process-helper.exe`、`zcode-update-signature.exe` 暂存到 `packages/desktop/bundled-tools/win32-x64/runtime-host` 并生成 `build.json`。

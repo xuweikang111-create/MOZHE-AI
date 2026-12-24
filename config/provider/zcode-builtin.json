@@ -1,9 +1,269 @@
 {
   "schemaVersion": 1,
-  "revision": 53,
+  "revision": 54,
   "config": {
     "providerConfigRules": {
       "templateRules": [
+        {
+          "templateId": "mozhe-relay-messages",
+          "templateNameMap": {
+            "zh-CN": "MOZHE AI 中转站 (Anthropic)",
+            "en-US": "MOZHE AI Relay (Anthropic)"
+          },
+          "config": {
+            "access": {
+              "type": "api-key",
+              "apiKeyManagementUrl": "https://api.mozhe.world/console/token"
+            },
+            "api": {
+              "type": "anthropic-messages",
+              "baseUrl": "https://api.mozhe.world/v1"
+            },
+            "builtinModelIds": [
+              "agnes-2.5-flash",
+              "agnes-3.0-flash",
+              "claude-fable-5",
+              "claude-fable-5-1",
+              "claude-fable-5-2",
+              "claude-haiku-4-5",
+              "claude-haiku-5-5",
+              "claude-opus-4-6",
+              "claude-opus-4-7",
+              "claude-opus-4-8",
+              "claude-opus-5",
+              "claude-opus-5-5",
+              "claude-opus-5-6",
+              "claude-opus-5.5",
+              "claude-sonnet-4-6",
+              "claude-sonnet-5",
+              "claude-sonnet-5-5",
+              "claude-sonnet-5-6",
+              "claude-sonnet-5.5",
+              "codex-auto-review",
+              "deepseek-v4-pro",
+              "deepseek-v4-pro-bj",
+              "deepseek-v4.1-flash",
+              "deepseek-v4.1-flash-1017",
+              "deepseek-v4.1-flash-1214",
+              "deepseek-v4.1-flash-bj",
+              "dots3-note",
+              "gemini-3-flash",
+              "gemini-3.1-flash-lite",
+              "gemini-3.1-pro-preview",
+              "gemini-3.5-flash-lite",
+              "gemini-3.6-flash",
+              "gemini-3.7-flash",
+              "gemini-3.8-flash",
+              "gemini-4-carbon",
+              "gemini-4-hydrogen",
+              "gemini-4-neon",
+              "gemini-pro-agent",
+              "glm-5",
+              "glm-5.1",
+              "glm-5.2",
+              "glm-5.3",
+              "glm-5.3-flash",
+              "glm-5.3-flashx",
+              "gpt-5.4",
+              "gpt-5.5",
+              "gpt-5.6-luna",
+              "gpt-5.6-sol",
+              "gpt-5.6-sol-bj",
+              "gpt-5.6-terra",
+              "gpt-6-astra",
+              "gpt-6-astra-bj",
+              "gpt-6-luna",
+              "gpt-6-sol",
+              "gpt-6-sol-bj",
+              "gpt-6.1-sol",
+              "gpt-6.1-sol-bj",
+              "gpt-6.1-terra",
+              "gpt-6.2-astra",
+              "gpt-6.2-astra-bj",
+              "gpt-6.2-sol",
+              "gpt-6.2-sol-bj",
+              "gpt-6.3-astra",
+              "gpt-oss-120b-medium",
+              "grok-4.5",
+              "grok-4.6",
+              "grok-4.7",
+              "grok-4.7-build-fast",
+              "grok-build-0.1",
+              "grok-composer-2.5-fast",
+              "hy3",
+              "hy4",
+              "kimi-k2.5",
+              "kimi-k2.6",
+              "kimi-k2.7-code",
+              "kimi-k2.8-code",
+              "kimi-k2.8-preview",
+              "kimi-k3",
+              "kimi-k3.1-pro",
+              "kimi-k3.2-flash",
+              "laguna–s-2.1",
+              "Ling-3.1-flash",
+              "LongCat-2.5",
+              "mimo-v2.5",
+              "mimo-v2.5-pro",
+              "mimo-v2.6-flash",
+              "mimo-v2.6-pro",
+              "minimax-h3-biaozhun",
+              "minimax-m2.5",
+              "minimax-m2.7",
+              "minimax-m3",
+              "minimax-m3.1-flash",
+              "minimax-m4",
+              "muse-spark-1.3",
+              "qwen3.6-plus",
+              "qwen3.7-flash",
+              "qwen3.7-max",
+              "qwen3.7-plus",
+              "qwen3.8-27b",
+              "qwen3.8-flash",
+              "qwen3.8-max",
+              "sensenova-6.7-flash-lite",
+              "sensenova-6.8-flash-lite",
+              "sensenova-u1-fast",
+              "sensenova-u1.5-lite",
+              "step-3.7-flash",
+              "step-5"
+            ],
+            "logo": {
+              "type": "builtin",
+              "key": "openrouter"
+            }
+          }
+        },
+        {
+          "templateId": "mozhe-relay-chat",
+          "templateNameMap": {
+            "zh-CN": "MOZHE AI 中转站 (OpenAI)",
+            "en-US": "MOZHE AI Relay (OpenAI)"
+          },
+          "config": {
+            "access": {
+              "type": "api-key",
+              "apiKeyManagementUrl": "https://api.mozhe.world/console/token"
+            },
+            "api": {
+              "type": "openai-chat-completions",
+              "baseUrl": "https://api.mozhe.world/v1"
+            },
+            "builtinModelIds": [
+              "agnes-2.5-flash",
+              "agnes-3.0-flash",
+              "claude-fable-5",
+              "claude-fable-5-1",
+              "claude-fable-5-2",
+              "claude-haiku-4-5",
+              "claude-haiku-5-5",
+              "claude-opus-4-6",
+              "claude-opus-4-7",
+              "claude-opus-4-8",
+              "claude-opus-5",
+              "claude-opus-5-5",
+              "claude-opus-5-6",
+              "claude-opus-5.5",
+              "claude-sonnet-4-6",
+              "claude-sonnet-5",
+              "claude-sonnet-5-5",
+              "claude-sonnet-5-6",
+              "claude-sonnet-5.5",
+              "codex-auto-review",
+              "deepseek-v4-pro",
+              "deepseek-v4-pro-bj",
+              "deepseek-v4.1-flash",
+              "deepseek-v4.1-flash-1017",
+              "deepseek-v4.1-flash-1214",
+              "deepseek-v4.1-flash-bj",
+              "dots3-note",
+              "gemini-3-flash",
+              "gemini-3.1-flash-lite",
+              "gemini-3.1-pro-preview",
+              "gemini-3.5-flash-lite",
+              "gemini-3.6-flash",
+              "gemini-3.7-flash",
+              "gemini-3.8-flash",
+              "gemini-4-carbon",
+              "gemini-4-hydrogen",
+              "gemini-4-neon",
+              "gemini-pro-agent",
+              "glm-5",
+              "glm-5.1",
+              "glm-5.2",
+              "glm-5.3",
+              "glm-5.3-flash",
+              "glm-5.3-flashx",
+              "gpt-5.4",
+              "gpt-5.5",
+              "gpt-5.6-luna",
+              "gpt-5.6-sol",
+              "gpt-5.6-sol-bj",
+              "gpt-5.6-terra",
+              "gpt-6-astra",
+              "gpt-6-astra-bj",
+              "gpt-6-luna",
+              "gpt-6-sol",
+              "gpt-6-sol-bj",
+              "gpt-6.1-sol",
+              "gpt-6.1-sol-bj",
+              "gpt-6.1-terra",
+              "gpt-6.2-astra",
+              "gpt-6.2-astra-bj",
+              "gpt-6.2-sol",
+              "gpt-6.2-sol-bj",
+              "gpt-6.3-astra",
+              "gpt-oss-120b-medium",
+              "grok-4.5",
+              "grok-4.6",
+              "grok-4.7",
+              "grok-4.7-build-fast",
+              "grok-build-0.1",
+              "grok-composer-2.5-fast",
+              "hy3",
+              "hy4",
+              "kimi-k2.5",
+              "kimi-k2.6",
+              "kimi-k2.7-code",
+              "kimi-k2.8-code",
+              "kimi-k2.8-preview",
+              "kimi-k3",
+              "kimi-k3.1-pro",
+              "kimi-k3.2-flash",
+              "laguna–s-2.1",
+              "Ling-3.1-flash",
+              "LongCat-2.5",
+              "mimo-v2.5",
+              "mimo-v2.5-pro",
+              "mimo-v2.6-flash",
+              "mimo-v2.6-pro",
+              "minimax-h3-biaozhun",
+              "minimax-m2.5",
+              "minimax-m2.7",
+              "minimax-m3",
+              "minimax-m3.1-flash",
+              "minimax-m4",
+              "muse-spark-1.3",
+              "qwen3.6-plus",
+              "qwen3.7-flash",
+              "qwen3.7-max",
+              "qwen3.7-plus",
+              "qwen3.8-27b",
+              "qwen3.8-flash",
+              "qwen3.8-max",
+              "sensenova-6.7-flash-lite",
+              "sensenova-6.8-flash-lite",
+              "sensenova-u1-fast",
+              "sensenova-u1.5-lite",
+              "step-3.7-flash",
+              "step-5"
+            ],
+            "logo": {
+              "type": "builtin",
+              "key": "openrouter"
+            }
+          }
+        },
         {
           "templateId": "zai-api",
           "templateNameMap": {
@@ -3924,6 +4184,3644 @@
         }
       ],
       "providerSiteRules": [
+        {
+          "modelMatch": "agnes-2\\.5-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "agnes-3\\.0-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-fable-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-fable-5-1(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-fable-5-2(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-haiku-4-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-haiku-5-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-4-6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-4-7(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-4-8(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-5-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-5-6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-opus-5\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-sonnet-4-6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-sonnet-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-sonnet-5-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-sonnet-5-6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "claude-sonnet-5\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 200000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "codex-auto-review(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4-pro(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4-pro-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4\\.1-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4\\.1-flash-1017(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4\\.1-flash-1214(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "deepseek-v4\\.1-flash-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "dots3-note(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.1-flash-lite(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.1-pro-preview(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.5-flash-lite(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.6-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.7-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-3\\.8-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-4-carbon(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-4-hydrogen(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-4-neon(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gemini-pro-agent(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1000000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5\\.1(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5\\.2(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5\\.3(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5\\.3-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "glm-5\\.3-flashx(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.4(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.6-luna(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.6-sol(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.6-sol-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-5\\.6-terra(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6-astra(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6-astra-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6-luna(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6-sol(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6-sol-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.1-sol(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.1-sol-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.1-terra(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.2-astra(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.2-astra-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.2-sol(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.2-sol-bj(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-6\\.3-astra(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "gpt-oss-120b-medium(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1050000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": true,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-4\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-4\\.6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-4\\.7(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-4\\.7-build-fast(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-build-0\\.1(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "grok-composer-2\\.5-fast(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 256000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "hy3(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "hy4(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k2\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k2\\.6(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k2\\.7-code(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k2\\.8-code(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k2\\.8-preview(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k3(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k3\\.1-pro(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "kimi-k3\\.2-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "laguna–s-2\\.1(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "Ling-3\\.1-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "LongCat-2\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "mimo-v2\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "mimo-v2\\.5-pro(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "mimo-v2\\.6-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "mimo-v2\\.6-pro(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1048576,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-h3-biaozhun(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-m2\\.5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-m2\\.7(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-m3(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-m3\\.1-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "minimax-m4(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 1024000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "muse-spark-1\\.3(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.6-plus(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.7-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.7-max(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.7-plus(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.8-27b(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.8-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "qwen3\\.8-max(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 262144,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": true,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "sensenova-6\\.7-flash-lite(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "sensenova-6\\.8-flash-lite(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "sensenova-u1-fast(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "sensenova-u1\\.5-lite(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "step-3\\.7-flash(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
+        {
+          "modelMatch": "step-5(?:-[a-z0-9]+)?",
+          "apiTypeMatch": "(?:anthropic-messages|openai-chat-completions)",
+          "baseUrlMatch": "https://api\\.mozhe\\.world/v1/?",
+          "config": {
+            "properties": {
+              "contextWindow": 128000,
+              "inputFormat": {
+                "supportsText": true,
+                "supportsImage": false,
+                "supportsVideo": false,
+                "supportsPdf": false,
+                "supportsAudio": false
+              },
+              "supportsToolCall": true,
+              "supportsJsonSchemaOutput": false,
+              "supportsNativeWebSearch": false,
+              "supportsMidConversationSystem": false,
+              "requiresMfjsToolSchema": false
+            },
+            "optionSpecs": {
+              "reasoningLevel": {
+                "values": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "maxOutputTokens": {
+                "max": 32768
+              }
+            }
+          }
+        },
         {
           "modelMatch": "glm-5\\.3-flash",
           "apiTypeMatch": "openai-chat-completions",
