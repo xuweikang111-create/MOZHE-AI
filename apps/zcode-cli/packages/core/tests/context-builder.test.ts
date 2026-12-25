@@ -108,6 +108,18 @@ describe("ContextBuilder meta user context", () => {
     expect(stableBody).toContain("简单问题一句话说清，不寒暄、不重复、不绕弯");
     expect(stableBody).toContain("保留准确的数字、单位和约束");
     expect(stableBody).toContain("做事先核实，再做最小且完整的修改，最后验证");
+    const system = result.systemMessages.map((message) => message.content).join("\n");
+    for (const rule of [
+      "按任务复杂度和风险",
+      "不重复推演",
+      "先限定目录和文件类型",
+      "从项目配置定位",
+      "修复根因",
+      "验证通过即停止",
+    ]) {
+      expect(stableBody).toContain(rule);
+      expect(system.split(rule)).toHaveLength(2);
+    }
     const harnessBullets = stableBody.split("# Harness\n")[1]?.split("\n") ?? [];
     expect(harnessBullets).toHaveLength(5);
     expect(harnessBullets.every((line) => line.startsWith(" - "))).toBe(true);

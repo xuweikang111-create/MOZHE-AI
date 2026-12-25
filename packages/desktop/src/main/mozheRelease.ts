@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { link, open, rm } from "node:fs/promises";
 import { join } from "node:path";
 
-export const currentRelease = "v4.2.0-r4";
+export const currentRelease = "v4.2.0-r5";
 const repo = "xuweikang111-create/MOZHE-AI";
 const api = `https://api.github.com/repos/${repo}/releases`;
 const headers = { "User-Agent": "MOZHE-AI-Desktop", Accept: "application/vnd.github+json" };
